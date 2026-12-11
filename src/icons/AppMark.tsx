@@ -4,13 +4,13 @@ import { Svg, type IconProps } from "./Svg";
 export default function AppMark(props: IconProps) {
   return (
     <Svg {...props}>
-      <rect x="2.5" y="9" width="4" height="7.5" rx="1.3" />
-      <rect x="17.5" y="9" width="4" height="7.5" rx="1.3" />
-      <path d="M6.5 12.5h2.2M15.3 12.5h2.2" />
-      <path d="M8.7 15.5 10 8.5h4l1.3 7" />
-      <path d="M10.6 8.5 11.2 5.5h1.6l.6 3" />
-      <path d="M2.5 19.5h19M3 17.5v2M21 17.5v2" />
-      <path d="M10.5 15.5 12 19.5l1.5-4" />
+      <rect x="2.75" y="8" width="4" height="9" rx="1.5" />
+      <rect x="17.25" y="8" width="4" height="9" rx="1.5" />
+      <path d="M6.75 12.5h2M15.25 12.5h2" />
+      <path d="M8.75 16 10.2 9.5h3.6l1.45 6.5Z" />
+      <path d="M10.9 9.5 11.4 5.75h1.2l.5 3.75" />
+      <path d="M11 16v3.25M13 16v3.25" />
+      <path d="M2.5 19.75h19M2.5 19.75V17.5M21.5 19.75V17.5" />
     </Svg>
   );
 }
