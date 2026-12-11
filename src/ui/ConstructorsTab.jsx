@@ -60,11 +60,15 @@ function KartingCard({ run, busy, setToast }) {
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13, color: C.textSecondary }}>
         <span style={smallLabel}>The fastest player takes</span>
-        {[["constructor", "the first constructor pick (and picks last in Race 1)"], ["race1", "the Race 1 first pick (and picks last for constructors)"]].map(([v, l]) => (
-          <label key={v} style={{ display: "flex", alignItems: "center", gap: 8, cursor: locked ? "default" : "pointer" }}>
-            <input type="radio" name="karting-choice" disabled={locked} checked={state.choice === v} onChange={() => setState(s => ({ ...s, choice: v }))} style={{ accentColor: C.red }} />{l}
-          </label>
-        ))}
+        {[["constructor", "the first constructor pick (and picks last in Race 1)"], ["race1", "the Race 1 first pick (and picks last for constructors)"]]
+          .filter(([v]) => !locked || state.choice === v)
+          .map(([v, l]) => locked ? (
+            <span key={v} style={{ display: "flex", alignItems: "center", gap: 8 }}><Check size={14} style={{ color: C.greenLight }} />{l}</span>
+          ) : (
+            <label key={v} style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
+              <input type="radio" name="karting-choice" checked={state.choice === v} onChange={() => setState(s => ({ ...s, choice: v }))} style={{ accentColor: C.red }} />{l}
+            </label>
+          ))}
       </div>
       {orders && (
         <div style={{ fontSize: 12, color: C.textMuted, display: "flex", flexDirection: "column", gap: 3 }}>

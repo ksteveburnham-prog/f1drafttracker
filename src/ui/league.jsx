@@ -35,3 +35,14 @@ export function confirmActingFor(me, player, verb = "picking") {
   if (!player || me === player.id) return true;
   return window.confirm(`You're ${verb} for ${player.name} — continue?`);
 }
+
+/** "Christine picks first: lowest score at Miami" (the reason is hidden by the spoiler shield). */
+export function orderReasonText(reason, firstName, spoiler) {
+  if (!reason) return "";
+  if (reason.kind === "karting") return `${firstName} picks first: karting qualifier`;
+  if (spoiler) return `${firstName} picks first`;
+  const at = reason.raceName;
+  if (reason.kind === "lowest") return `${firstName} picks first: lowest score at ${at}`;
+  if (reason.kind === "lowest-tiebreak-finisher") return `${firstName} picks first: tied lowest at ${at}, drafted the lowest finisher`;
+  return `${firstName} picks first: tied lowest at ${at}, slower in karting`;
+}

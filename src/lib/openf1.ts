@@ -158,7 +158,7 @@ export async function fetchBundle(meetingKey: number, f: Fetch = fetch): Promise
   const laps = await get<L>("laps", { session_key: race }, f);
   const sprintRes = sprint ? await get<R>("session_result", { session_key: sprint }, f) : [];
   const sprintQualiRes = sprintQuali ? await get<R>("session_result", { session_key: sprintQuali }, f) : [];
-  if (!result.length) throw new Error(`OpenF1 has no classification for ${meeting.country_name} yet — the race may not be finished`);
+  if (!result.length) throw new Error(`OpenF1 has no classification for ${meeting.location} (${meeting.country_name}) yet — the race may not be finished`);
   const place = (rows: R[]) => rows.map(r => ({ number: r.driver_number, position: r.position ?? null }));
   return {
     source: "openf1",

@@ -61,7 +61,7 @@ export default function ScoreboardTab({ progress }) {
       )}
 
       <div className="standings-grid">
-        {season.standings.map((s, i) => {
+        {(spoiler ? [...season.standings].sort((a, b) => lk.player.get(a.playerId).seat - lk.player.get(b.playerId).seat) : season.standings).map((s, i) => {
           const p = lk.player.get(s.playerId);
           const leader = i === 0 && !spoiler && season.outcomes.length > 0;
           return (

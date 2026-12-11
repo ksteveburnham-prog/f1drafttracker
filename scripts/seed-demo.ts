@@ -1,6 +1,6 @@
 // Demo state for Steve's review (brief §7): a finished karting result and
 // constructor draft, five rounds replayed from 2026 OpenF1 data onto the
-// 2027 grid, a sub appearance by Yuki, running constructor standings, and
+// 2027 grid, Yuki subbing for a drafted Stroll, running constructor standings, and
 // Round 6 (Miami) waiting on Christine's announcement.
 //
 //   npm run seed:demo     (wipes any previous demo state first)
@@ -66,8 +66,8 @@ const PLAN = [
 const STRENGTH = [
   "George Russell", "Kimi Antonelli", "Lando Norris", "Oscar Piastri", "Charles Leclerc", "Lewis Hamilton", "Max Verstappen",
   "Isack Hadjar", "Ollie Bearman", "Pierre Gasly", "Arvid Lindblad", "Liam Lawson", "Nico Hulkenberg", "Gabriel Bortoleto",
-  "Carlos Sainz", "Alex Albon", "Fernando Alonso", "Franco Colapinto", "Rafael Camara", "Sergio Perez", "Valtteri Bottas",
-  "Yuki Tsunoda", "Lance Stroll",
+  "Carlos Sainz", "Alex Albon", "Lance Stroll", "Fernando Alonso", "Franco Colapinto", "Rafael Camara", "Sergio Perez",
+  "Valtteri Bottas", "Yuki Tsunoda",
 ];
 let seed = 2027;
 const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
@@ -82,12 +82,6 @@ const driverMap = new Map(drivers.map(d => [d.id, d]));
 for (const step of PLAN) {
   const race = byRound(step.round);
   must(await db.from("races").update({ replay_meeting_key: step.meeting }).eq("id", race.id), "replay key");
-
-  if ("sub" in step && step.sub) {
-    const o = { raceId: race.id, driverId: D[step.sub.driver], constructorId: null, active: true, replacesDriverId: D[step.sub.replaces] };
-    must(await db.from("race_driver_overrides").insert({ race_id: o.raceId, driver_id: o.driverId, replaces_driver_id: o.replacesDriverId, active: true }), "substitute");
-    overrides.push(o);
-  }
 
   for (const [name, team] of Object.entries(step.active)) {
     declarations.push({ raceId: race.id, playerId: P[name], constructorId: T[team] });
@@ -114,6 +108,14 @@ for (const step of PLAN) {
     const pick = { raceId: race.id, playerId: slot.playerId, driverId: choice.id, pickNo: slot.pickNo };
     picks.push(pick);
     must(await db.from("drafts").insert({ race_id: pick.raceId, player_id: pick.playerId, driver_id: pick.driverId, pick_no: pick.pickNo }), `pick ${slot.pickNo}`);
+  }
+
+  // A substitute announced after the draft: he scores for whoever drafted
+  // the driver he replaces (decision 3).
+  if ("sub" in step && step.sub) {
+    const o = { raceId: race.id, driverId: D[step.sub.driver], constructorId: null, active: true, replacesDriverId: D[step.sub.replaces] };
+    must(await db.from("race_driver_overrides").insert({ race_id: o.raceId, driver_id: o.driverId, replaces_driver_id: o.replacesDriverId, active: true }), "substitute");
+    overrides.push(o);
   }
 
   // Results: the 2026 meeting replayed onto the 2027 grid.

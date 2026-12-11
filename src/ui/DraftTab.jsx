@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   computeDraftOrder, declarationOptions, draftBoardStatus, draftPool, effectiveConstructor, isDraftLocked, snakeOrder, usesLeft,
   DRIVER_DRAFT_ROUNDS,
@@ -10,17 +10,7 @@ import {
   Button, C, FONT, PlayerChip, SectionTitle, TeamDot, Tip, Toast, anim, card, fmtDuration, fmtUtc, inputStyle, seatStyle,
   tableHead, tableShell, useAction, usePersistedState, useTick, useToast,
 } from "./kit";
-import { confirmActingFor, nextRace, useLeague } from "./league";
-
-export function orderReasonText(reason, firstName, spoiler) {
-  if (!reason) return "";
-  if (reason.kind === "karting") return `${firstName} picks first: karting qualifier`;
-  if (spoiler) return `${firstName} picks first`;
-  const at = reason.raceName;
-  if (reason.kind === "lowest") return `${firstName} picks first: lowest score at ${at}`;
-  if (reason.kind === "lowest-tiebreak-finisher") return `${firstName} picks first: tied lowest at ${at}, drafted the lowest finisher`;
-  return `${firstName} picks first: tied lowest at ${at}, slower in karting`;
-}
+import { confirmActingFor, nextRace, orderReasonText, useLeague } from "./league";
 
 export default function DraftTab() {
   const { data, derived, lk, me, spoiler } = useLeague();
@@ -30,6 +20,8 @@ export default function DraftTab() {
   const upcoming = nextRace(data.races);
   const [storedRace, setSelRace] = usePersistedState("f1app27.draftRace", "");
   const selRace = data.races.some(r => r.id === storedRace) ? storedRace : upcoming?.id ?? data.races[0]?.id;
+  // Pin the default so finishing a race doesn't jump the page to the next one.
+  useEffect(() => { if (selRace && selRace !== storedRace) setSelRace(selRace); }, [selRace, storedRace, setSelRace]);
   const race = lk.race.get(selRace);
   const [choice, setChoice] = useState("");
 

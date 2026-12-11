@@ -32,6 +32,8 @@ export default function ResultsTab() {
   const upcoming = nextRace(data.races);
   const [stored, setSelRace] = usePersistedState("f1app27.resultsRace", "");
   const selRace = data.races.some(r => r.id === stored) ? stored : (upcoming ?? data.races[0])?.id;
+  // Pin the default so finishing a race doesn't jump the page to the next one.
+  useEffect(() => { if (selRace && selRace !== stored) setSelRace(selRace); }, [selRace, stored, setSelRace]);
   const race = lk.race.get(selRace);
   const [form, setForm] = useState({});
 
