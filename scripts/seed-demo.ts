@@ -14,7 +14,7 @@ import {
 } from "../src/rules";
 import { loadReplayBundle, parseBundle, REPLAY_ALIASES, type OpenF1Bundle } from "../src/lib/openf1";
 import { must, serviceClient } from "./local-db";
-import { cleanDemo } from "./seed-clean";
+import { cleanDemo } from "./clean-demo";
 
 const db = serviceClient();
 await cleanDemo(db);
