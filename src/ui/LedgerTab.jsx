@@ -121,7 +121,7 @@ export default function LedgerTab({ progress }) {
           </div>
         </div>
         <Tip>
-          race win ${s.raceWinPayment} from each of the other two · ${s.dollarsPerPoint} per point of difference between every pair · Prop 1 ${s.prop1Payment} from each to the owner of the Constructors' Champion · Prop 2 ${s.prop2Payment} from each for the most combined constructor points (a two-way tie: the third pays each ${s.prop2TiePayment}). Amounts are on the Settings tab.
+          race win ${s.raceWinPayment} from each of the other two · ${s.dollarsPerPoint} per point of difference between every pair · Prop 1 ${s.prop1Payment} from each to the owner of the Constructors' Champion · Prop 2 ${s.prop2Payment} from each for the most combined constructor points (a two-way tie: the third pays each ${s.prop2TiePayment}).
         </Tip>
       </div>
     </div>

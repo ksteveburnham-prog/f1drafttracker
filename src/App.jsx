@@ -10,7 +10,7 @@ import { LeagueProvider } from "./ui/league";
 import ResultsTab from "./ui/ResultsTab";
 import ScoreboardTab from "./ui/ScoreboardTab";
 import SettingsTab from "./ui/SettingsTab";
-import { Header, Settlement, TABS, TabNav } from "./ui/Shell";
+import { Header, Settlement, TabNav, VISIBLE_TABS } from "./ui/Shell";
 
 function ConfigError({ message }) {
   return (
@@ -34,7 +34,7 @@ export default function App() {
 function League() {
   const { data, derived, loading, error, reload } = useLeagueData();
   const [storedTab, setTab] = usePersistedState("f1app27.tab", "scoreboard");
-  const tab = TABS.some(t => t.id === storedTab) ? storedTab : "scoreboard";
+  const tab = VISIBLE_TABS.some(t => t.id === storedTab) ? storedTab : "scoreboard";
   const [me, setMe] = usePersistedState("f1app27.me", "");
   const [spoiler, setSpoiler] = useState(() => {
     try { return localStorage.getItem("f1app27.spoiler") === "true"; } catch { return false; }

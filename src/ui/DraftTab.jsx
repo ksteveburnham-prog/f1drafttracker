@@ -71,7 +71,7 @@ export default function DraftTab() {
       {!setupDone && (
         <div style={{ ...card, display: "flex", alignItems: "center", gap: 12, borderColor: "rgba(255,209,0,.3)" }}>
           <Padlock size={22} style={{ color: C.gold }} />
-          <span style={{ fontSize: 13, color: C.textSecondary }}>Season setup isn't finished. Record the karting qualifier and run the constructor draft on the <b>Constructors</b> tab first.</span>
+          <span style={{ fontSize: 13, color: C.textSecondary }}>Season setup isn't finished: the karting qualifier and the constructor draft need to be recorded before the weekly draft.</span>
         </div>
       )}
 
@@ -148,7 +148,7 @@ export default function DraftTab() {
 
           {locked && racePicks.length < 21 && (
             <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: C.redLight }}>
-              <Padlock size={16} /> The draft locked with {21 - racePicks.length} pick{21 - racePicks.length === 1 ? "" : "s"} missing; those score 0. Settings can unlock this race.
+              <Padlock size={16} /> The draft locked with {21 - racePicks.length} pick{21 - racePicks.length === 1 ? "" : "s"} missing; those score 0.
             </div>
           )}
 

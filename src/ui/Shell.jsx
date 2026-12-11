@@ -112,16 +112,20 @@ export const TABS = [
   { id: "scoreboard", label: "Scoreboard", Icon: Podium },
   { id: "draft", label: "Draft", Icon: SteeringWheel },
   { id: "results", label: "Results", Icon: ChequeredFlag },
-  { id: "constructors", label: "Constructors", Icon: GarageDoor },
+  { id: "constructors", label: "Constructors", Icon: GarageDoor, hidden: true },
   { id: "ledger", label: "Ledger", Icon: Coins },
-  { id: "settings", label: "Settings", Icon: WheelNut },
+  { id: "settings", label: "Settings", Icon: WheelNut, hidden: true },
 ];
+
+// Constructors and Settings are hidden from the tab bar for now (Steve,
+// 2026-12-11). Their screens are kept; set hidden: false to bring them back.
+export const VISIBLE_TABS = TABS.filter(t => !t.hidden);
 
 export function TabNav({ tab, setTab }) {
   return (
     <nav style={{ background: "rgba(21,21,29,.7)", borderBottom: `1px solid ${C.hairline}` }}>
       <div className="shell-inner" style={{ maxWidth: 1180, margin: "0 auto", display: "flex", overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
-        {TABS.map(t => {
+        {VISIBLE_TABS.map(t => {
           const active = tab === t.id;
           return (
             <button

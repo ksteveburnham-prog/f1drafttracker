@@ -174,6 +174,17 @@ Extra tests check that the seed's settings match the code's defaults, and that t
 - an announcement change after the board opens is refused ("announcements are frozen")
 - a pick after the lock is refused ("draft locked at …")
 
+## Change after review (2026-12-11)
+
+At Steve's request, the **Constructors** and **Settings** tabs are hidden from the tab bar, which now shows Scoreboard, Draft, Results and Ledger. Their screens are still in the code (`hidden: true` in `src/ui/Shell.jsx`) and come back by flipping that flag. The walkthrough below describes them as built.
+
+While they're hidden, nothing in the app records:
+- the karting result, the constructor draft or constructor standings
+- changes to settings amounts, race lock times, cancellations or the unlock override
+- substitutes, or the Icon key
+
+The demo seed fills in what the demo needs, and the icon sheet is still at `/icons`.
+
 ## Departures from the brief, and why
 
 1. **Look:** the 2026 code's colours and fonts (`rgb(11,11,11)`, `rgb(225,6,0)`, Titillium Web / Orbitron / Montserrat) rather than the brief's `#0a0a0f` / `#E8002D` / DM Sans (decision 8). Christine's seat colour is cyan.
