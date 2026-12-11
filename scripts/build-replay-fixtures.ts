@@ -9,13 +9,14 @@
 import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { fetchBundle } from "../src/lib/openf1";
 
 // 2026 meetings replayed onto 2027 rounds 1–6 (sprint weekends onto sprint weekends):
 // China→Bahrain, Australia→Saudi Arabia, Miami→Australia, Canada→Japan,
 // Japan→China, Monaco→Miami (left un-fetched in the demo for review).
 const MEETINGS = [1280, 1279, 1284, 1285, 1281, 1286];
-const OUT = path.resolve(__dirname, "..", "src", "fixtures", "openf1-2026");
+const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "fixtures", "openf1-2026");
 
 // Pace requests: OpenF1 rate-limits bursts.
 const paced: typeof fetch = async (input, init) => {

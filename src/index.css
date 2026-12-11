@@ -36,6 +36,11 @@
   --trevor-text:rgb(241,176,128);
   --trevor-row:rgba(227,97,0,.05);
 
+  --christine:rgb(0,169,206);
+  --christine-chip:rgba(0,169,206,.16);
+  --christine-text:rgb(120,210,232);
+  --christine-row:rgba(0,169,206,.05);
+
   --team-mclaren:rgb(227,97,0);
   --team-ferrari:rgb(113,3,0);
   --team-redbull:rgb(64,71,255);
@@ -72,3 +77,24 @@ select,input{font-family:'Titillium Web',sans-serif}
 @keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(1.4)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes slideIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes lightPulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* 2027 layout helpers */
+.shell-inner{padding:0 28px}
+.shell-main{padding:30px 28px 70px}
+.standings-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.garage-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.tab-label{display:inline}
+.hide-narrow{display:inline}
+input[type=number]::-webkit-inner-spin-button{opacity:.4}
+@media (max-width:900px){
+  .standings-grid{grid-template-columns:1fr}
+  .two-col{grid-template-columns:1fr}
+}
+@media (max-width:700px){
+  .shell-inner{padding:0 14px}
+  .shell-main{padding:18px 14px 60px}
+  .tab-label{display:none}
+  .hide-narrow{display:none}
+}
