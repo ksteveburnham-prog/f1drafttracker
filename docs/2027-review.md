@@ -208,3 +208,7 @@ Extra tests check that the seed's settings match the code's defaults, and that t
 - The first commit adds `vercel.json` with `git.deploymentEnabled["season-2027"] = false`.
 - Branch `season-2027` is pushed to GitHub. Vercel deployment check: see the end of this file.
 - **Later, when you approve:** create a new Vercel project for 2027 with `season-2027` as its production branch, and remove the `deploymentEnabled` entry then. The 2026 site stays at f1drafttracker.vercel.app as an archive.
+
+### Vercel deployment check (2026-12-11, after the push)
+
+I checked with the Vercel connector (read-only), because the Vercel CLI isn't installed. It lists **no deployments for branch `season-2027`**. The newest deployment on the account is the existing 2026 production build of `main` (merge of PR #8), from before this branch existed. Nothing was created, changed or deleted on Vercel.
