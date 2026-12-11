@@ -10,7 +10,7 @@ import { LeagueProvider } from "./ui/league";
 import ResultsTab from "./ui/ResultsTab";
 import ScoreboardTab from "./ui/ScoreboardTab";
 import SettingsTab from "./ui/SettingsTab";
-import { Header, Settlement, TabNav, VISIBLE_TABS } from "./ui/Shell";
+import { Header, Settlement, TABS, TabNav, VISIBLE_TABS } from "./ui/Shell";
 
 function ConfigError({ message }) {
   return (
@@ -26,6 +26,28 @@ function ConfigError({ message }) {
   );
 }
 
+// Organiser view: opening the app with ?organiser shows the hidden
+// Constructors and Settings tabs on this device; ?organiser=off (or the
+// header chip) hides them again. It's a hidden link, not a login.
+const ORGANISER_KEY = "f1app27.organiser";
+
+function readOrganiserFlag() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("organiser")) {
+      if (params.get("organiser") === "off") localStorage.removeItem(ORGANISER_KEY);
+      else localStorage.setItem(ORGANISER_KEY, "true");
+      params.delete("organiser");
+      const rest = params.toString();
+      // Drop the flag from the address bar so the link isn't shared by accident.
+      window.history.replaceState(null, "", window.location.pathname + (rest ? `?${rest}` : "") + window.location.hash);
+    }
+    return localStorage.getItem(ORGANISER_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
   if (supabaseConfigError) return <ConfigError message={supabaseConfigError} />;
   return <League />;
@@ -34,7 +56,13 @@ export default function App() {
 function League() {
   const { data, derived, loading, error, reload } = useLeagueData();
   const [storedTab, setTab] = usePersistedState("f1app27.tab", "scoreboard");
-  const tab = VISIBLE_TABS.some(t => t.id === storedTab) ? storedTab : "scoreboard";
+  const [organiser, setOrganiser] = useState(readOrganiserFlag);
+  const tabs = organiser ? TABS : VISIBLE_TABS;
+  const tab = tabs.some(t => t.id === storedTab) ? storedTab : "scoreboard";
+  const exitOrganiser = () => {
+    try { localStorage.removeItem(ORGANISER_KEY); } catch { /* private mode */ }
+    setOrganiser(false);
+  };
   const [me, setMe] = usePersistedState("f1app27.me", "");
   const [spoiler, setSpoiler] = useState(() => {
     try { return localStorage.getItem("f1app27.spoiler") === "true"; } catch { return false; }
@@ -56,14 +84,14 @@ function League() {
   }
 
   const meId = data.players.some(p => p.id === me) ? me : null;
-  const ctx = { data, derived, reload, me: meId, setMe, spoiler, toggleSpoiler };
+  const ctx = { data, derived, reload, me: meId, setMe, spoiler, toggleSpoiler, organiser, exitOrganiser };
 
   return (
     <LeagueProvider value={ctx}>
       <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: C.bg, color: C.textBody, fontFamily: FONT.body }}>
         <Header />
         {!spoiler && <Settlement progress={progress} />}
-        <TabNav tab={tab} setTab={setTab} />
+        <TabNav tab={tab} setTab={setTab} tabs={tabs} />
         <main className="shell-main" style={{ flex: 1, maxWidth: 1180, margin: "0 auto", width: "100%" }}>
           {error && <div style={{ marginBottom: 16, color: C.redLight, fontSize: 13 }}>Realtime refresh failed: {error}</div>}
           {tab === "scoreboard" && <ScoreboardTab progress={progress} />}

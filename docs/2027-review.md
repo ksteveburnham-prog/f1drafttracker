@@ -178,12 +178,9 @@ Extra tests check that the seed's settings match the code's defaults, and that t
 
 At Steve's request, the **Constructors** and **Settings** tabs are hidden from the tab bar, which now shows Scoreboard, Draft, Results and Ledger. Their screens are still in the code (`hidden: true` in `src/ui/Shell.jsx`) and come back by flipping that flag. The walkthrough below describes them as built.
 
-While they're hidden, nothing in the app records:
-- the karting result, the constructor draft or constructor standings
-- changes to settings amounts, race lock times, cancellations or the unlock override
-- substitutes, or the Icon key
+**Organiser view:** to reach them, open the app with `?organiser` on the address (locally http://localhost:5173/?organiser). That device then shows all six tabs, with an **Organiser · exit** chip in the header. The setting survives reloads; click the chip, or open `?organiser=off`, to hide them again. The flag is cleared from the address bar straight away so the link isn't passed on by accident.
 
-The demo seed fills in what the demo needs, and the icon sheet is still at `/icons`.
+This hides the tabs; it isn't a password. Anyone who knows the link can open organiser view. That's fine for the local prototype, and it belongs with open question 1 (access) before hosting.
 
 ## Departures from the brief, and why
 

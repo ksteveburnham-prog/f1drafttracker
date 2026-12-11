@@ -12,7 +12,7 @@ const pill = {
 };
 
 export function Header() {
-  const { data, me, setMe, spoiler, toggleSpoiler } = useLeague();
+  const { data, me, setMe, spoiler, toggleSpoiler, organiser, exitOrganiser } = useLeague();
   const mePlayer = data.players.find(p => p.id === me);
   const Helmet = spoiler ? HelmetVisorDown : HelmetVisorUp;
   return (
@@ -50,6 +50,15 @@ export function Header() {
             <Helmet size={16} />
             <span className="hide-narrow">{spoiler ? "Spoilers hidden" : "Show scores"}</span>
           </button>
+          {organiser && (
+            <button
+              onClick={exitOrganiser}
+              title="Organiser view: Constructors and Settings are showing on this device. Click to hide them again."
+              style={{ ...pill, display: "flex", alignItems: "center", gap: 6, cursor: "pointer", background: "rgba(255,209,0,.1)", border: "1px solid rgba(255,209,0,.4)", color: C.gold }}
+            >
+              <WheelNut size={14} />Organiser<span className="hide-narrow" style={{ color: C.textMuted }}> · exit</span>
+            </button>
+          )}
           <span style={{ ...pill, background: "rgba(225,6,0,.13)", color: C.redLight, border: "1px solid rgba(225,6,0,.32)" }}>
             {data.players.map(p => p.name).join(" · ")}
           </span>
@@ -121,11 +130,11 @@ export const TABS = [
 // 2026-12-11). Their screens are kept; set hidden: false to bring them back.
 export const VISIBLE_TABS = TABS.filter(t => !t.hidden);
 
-export function TabNav({ tab, setTab }) {
+export function TabNav({ tab, setTab, tabs = VISIBLE_TABS }) {
   return (
     <nav style={{ background: "rgba(21,21,29,.7)", borderBottom: `1px solid ${C.hairline}` }}>
       <div className="shell-inner" style={{ maxWidth: 1180, margin: "0 auto", display: "flex", overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
-        {VISIBLE_TABS.map(t => {
+        {tabs.map(t => {
           const active = tab === t.id;
           return (
             <button
