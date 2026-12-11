@@ -92,7 +92,7 @@ export default function ScoreboardTab({ progress }) {
 
       {!spoiler && (
         <div style={{ display: "flex", flexDirection: "column", gap: 12, animation: anim("up", 140) }}>
-          <SectionTitle right={<span className="hide-narrow" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, color: C.textFaint, fontStyle: "italic", whiteSpace: "nowrap" }}><TelemetryTrace size={14} /> Tap a completed race for the breakdown</span>}>Race by race</SectionTitle>
+          <SectionTitle right={<span className="hide-narrow"><span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, color: C.textFaint, fontStyle: "italic", whiteSpace: "nowrap" }}><TelemetryTrace size={14} /> Tap a completed race for the breakdown</span></span>}>Race by race</SectionTitle>
           {!season.outcomes.length && (
             <div style={{ display: "flex", alignItems: "center", gap: 12, color: C.textFaint, fontSize: 13, padding: "6px 2px" }}>
               <Podium size={22} /> No races scored yet. The first results will appear here.

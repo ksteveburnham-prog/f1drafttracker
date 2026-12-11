@@ -11,6 +11,19 @@ export interface FormGaugeProps extends IconProps {
 const CX = 12, CY = 13, R = 8;
 const START = 210, SWEEP = 240, SEGMENTS = 6, GAP = 6; // degrees
 
+/** Lift dark team colours (Cadillac, Williams, Ferrari) so the gauge reads on
+ * the dark background; the hue stays the team's. */
+export function legible(color: string): string {
+  const m = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  if (!m) return color;
+  const [r, g, b] = m.slice(1, 4).map(Number);
+  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  if (lum >= 0.35) return color;
+  const t = Math.min(0.6, 0.35 - lum + 0.3); // how far to blend toward white
+  const mix = (c: number) => Math.round(c + (255 - c) * t);
+  return `rgb(${mix(r)},${mix(g)},${mix(b)})`;
+}
+
 function point(deg: number) {
   const rad = (deg * Math.PI) / 180;
   return [CX + R * Math.cos(rad), CY - R * Math.sin(rad)];
@@ -26,6 +39,7 @@ function arc(from: number, to: number) {
  * a trend arrow and a red DNF dot. Replaces the 2026 emoji scale. */
 export default function FormGauge({ level, color, trend = null, dnf = false, ...props }: FormGaugeProps) {
   const seg = SWEEP / SEGMENTS;
+  const fill = legible(color);
   return (
     <Svg {...props}>
       {Array.from({ length: SEGMENTS }, (_, i) => {
@@ -36,7 +50,7 @@ export default function FormGauge({ level, color, trend = null, dnf = false, ...
           <path
             key={i}
             d={arc(from, to)}
-            stroke={filled ? color : "currentColor"}
+            stroke={filled ? fill : "currentColor"}
             strokeOpacity={filled ? 1 : level === 0 ? 0.55 : 0.28}
             strokeWidth={filled ? 2.6 : 1.75}
             strokeDasharray={level === 0 ? "1.2 1.6" : undefined}
