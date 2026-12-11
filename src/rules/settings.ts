@@ -1,4 +1,4 @@
-// Every amount marked ⚙️ in the brief. Stored in the `settings` table
+// Every amount marked as editable (the gear symbol) in the brief. Stored in the `settings` table
 // (key → jsonb value) and edited on the Settings tab. Changing one
 // recalculates the whole season (decision: small defaults).
 
