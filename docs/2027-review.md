@@ -93,7 +93,7 @@ Then open http://localhost:5173. The icon sheet is at http://localhost:5173/icon
 ### Results
 - **Live fetch:** **Fetch from OpenF1** finds the 2027 meeting by date. For a race that hasn't happened it says so: "OpenF1 has no classification for Miami Gardens (United States) yet".
 - **Replay:** the **Replay 2026 data** button was removed at Steve's request (2026-12-11). Only the demo seed still replays 2026 races.
-- **Manual entry:** covers every scoring field: status, position, grid, pit-lane start, pole, fastest lap, top speed, and on sprint weekends sprint win and sprint pole. It's validated, so it rejects duplicate positions or two poles.
+- **Manual entry:** covers every scoring field: status, position, grid, pole, fastest lap, top speed, most places gained, and on sprint weekends sprint win and sprint pole. It's validated, so it rejects duplicate positions or two poles.
 - **No cutoff:** re-fetching or re-entering any race recalculates everything.
 
 ![Constructors](review-shots/06-constructors.jpg)
@@ -204,7 +204,7 @@ Checked so far:
 3. **No 2027 edge function.** OpenF1 allows browser requests, so the Results tab fetches directly and parses with `src/lib/openf1.ts`. That parser is shared with the replay fixtures and the demo seed, and can move into an edge function when the app is hosted and needs a cron. The 2026 functions are untouched; the local edge runtime is switched off.
 4. **Data model changes from §7's suggested shape:**
    - **Result status:** `race_results.status` (finished, dnf, dsq, dns) replaces the `classified`/`dsq`/`dns` booleans, so the three can't contradict each other.
-   - **Computed bonuses:** most places gained is worked out from grid and finish data rather than stored as a flag, so it follows corrections automatically. Top speed worked that way too until 2026-12-11, when Steve asked for a tick box; a fetch from OpenF1 ticks the fastest driver for you.
+   - **Computed bonuses:** top speed and most places gained were worked out by the scoring code at first. Since 2026-12-11, at Steve's request, both are tick boxes; a fetch from OpenF1 ticks them for you.
    - **New `draft_orders` table:** fixes the pick order when the board opens (decision 12).
    - **New columns:**
      - `races`: `draft_unlocked`, `openf1_meeting_key`, `replay_meeting_key`, `results_source`
@@ -214,7 +214,7 @@ Checked so far:
 5. **Picks are made one at a time** rather than filled in and saved as a batch. That suits a live three-way draft, and the database checks each pick belongs to the right player.
 6. **The spoiler shield also hides** form gauges, draft-order reasons, constructor standings and the standings order, because each of those gives results away. Who picks first is still shown, and that alone hints at who lost.
 7. **Form gauges lighten dark team colours** (Cadillac, Williams, Ferrari) so they're visible on the dark background. The 2026 colours are unchanged everywhere else.
-8. **Pit-lane starts:** OpenF1 doesn't report them. Its grid lists pit-lane starters at the back, which usually gives the same result; manual entry has the flag.
+8. **Pit-lane starts:** OpenF1 has no field for them, and its grid sometimes lists such a driver mid-field (Verstappen 16th at São Paulo 2025). They only matter for most places gained, so check that tick after a fetch. The Pit column was removed when that became a tick box.
 9. **Access:** with no login, the database lets anyone with the local key read and write. That's fine on localhost, but needs a decision before hosting (see open questions).
 10. **Slack:** the draft can run in Slack (added at Steve's request; decision 10). Results aren't posted, and no message has been sent to a real workspace.
 

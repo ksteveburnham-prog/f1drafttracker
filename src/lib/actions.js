@@ -64,7 +64,7 @@ function toRow(raceId, r) {
   return {
     race_id: raceId, driver_id: r.driverId, status: r.status,
     finish_position: r.finishPosition || null, grid_position: r.gridPosition || null, pit_lane_start: !!r.pitLaneStart,
-    pole: !!r.pole, fastest_lap: !!r.fastestLap, top_speed: !!r.topSpeed,
+    pole: !!r.pole, fastest_lap: !!r.fastestLap, top_speed: !!r.topSpeed, most_places_gained: !!r.mostPlacesGained,
     sprint_win: !!r.sprintWin, sprint_pole: !!r.sprintPole,
   };
 }
@@ -73,6 +73,8 @@ function toRow(raceId, r) {
  * these rows (no results cutoff — brief §4.6.6). */
 export async function saveResults(raceId, rows, source) {
   const keep = rows.map(r => r.driverId);
+  // Only one driver a race can hold this, so clear the old holder first.
+  check(await supabase.from("race_results").update({ most_places_gained: false }).eq("race_id", raceId).eq("most_places_gained", true));
   check(await supabase.from("race_results").upsert(rows.map(r => toRow(raceId, r)), { onConflict: "race_id,driver_id" }));
   if (keep.length) {
     check(await supabase.from("race_results").delete().eq("race_id", raceId).not("driver_id", "in", `(${keep.join(",")})`));

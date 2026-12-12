@@ -37,7 +37,7 @@ export function mapRows(raw) {
   const picks = (raw.drafts ?? []).map(d => ({ id: d.id, raceId: d.race_id, playerId: d.player_id, driverId: d.driver_id, pickNo: d.pick_no }));
   const results = (raw.race_results ?? []).map(r => ({
     raceId: r.race_id, driverId: r.driver_id, status: r.status, finishPosition: r.finish_position, gridPosition: r.grid_position,
-    pitLaneStart: r.pit_lane_start, pole: r.pole, fastestLap: r.fastest_lap, topSpeed: r.top_speed,
+    pitLaneStart: r.pit_lane_start, pole: r.pole, fastestLap: r.fastest_lap, topSpeed: r.top_speed, mostPlacesGained: r.most_places_gained,
     sprintWin: r.sprint_win, sprintPole: r.sprint_pole,
   }));
   const standings = (raw.constructor_standings ?? []).map(s => ({ constructorId: s.constructor_id, position: s.position, points: Number(s.points), isFinal: s.is_final, updatedAt: s.updated_at }));

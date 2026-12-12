@@ -8,10 +8,11 @@
 //   pole                           session_result (Qualifying), P1
 //   fastest lap, top speed         laps: lap_duration, st_speed
 //   sprint win / sprint pole       session_result (Sprint / Sprint Qualifying), P1
-//   pit-lane start                 NOT supplied — the grid lists pit-lane starters at
-//                                  the back, so most-places-gained is still close;
-//                                  set the flag in manual entry when it matters.
+//   most places gained             worked out from grid and finish. Pit-lane starts are
+//                                  NOT supplied and the grid may list such a driver
+//                                  mid-field, so check the tick when there was one.
 
+import { mostPlacesGainedWinner } from "../rules/scoring";
 import type { ResultStatus } from "../rules/types";
 
 export const OPENF1 = "https://api.openf1.org/v1";
@@ -44,6 +45,7 @@ export interface ParsedResult {
   pitLaneStart: boolean;
   pole: boolean;
   fastestLap: boolean;
+  mostPlacesGained: boolean;
   topSpeed: boolean;
   sprintWin: boolean;
   sprintPole: boolean;
@@ -106,11 +108,14 @@ export function parseBundle(
       pitLaneStart: false,
       pole: r.number === pole,
       fastestLap: r.number === fastest?.n,
+      mostPlacesGained: false,
       topSpeed: topSpeed.has(r.number) && topSpeed.get(r.number) === best,
       sprintWin: r.number === sprintWin,
       sprintPole: r.number === sprintPole,
     });
   }
+  const gained = mostPlacesGainedWinner(rows);
+  for (const r of rows) r.mostPlacesGained = r.driverId === gained;
   return { rows, unmatched };
 }
 

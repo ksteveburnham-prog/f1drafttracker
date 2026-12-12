@@ -71,10 +71,11 @@ export function isRaceActive(driver: Driver, raceId: Id, overrides: readonly Dri
 
 // ── Race-level bonus winners ──
 
-/** Most places gained, Grand Prix only: official grid (pit lane = 22nd) to
+/** Who a fetch should tick for most places gained. Scoring itself reads the
+ * saved flag, so a correction by hand always wins. Grand Prix only: official grid (pit lane = 22nd) to
  * finish. Only finishers can win, the gain must be at least one place, and a
  * tie goes to the driver who started lower. */
-export function mostPlacesGainedWinner(results: readonly RaceResult[]): Id | null {
+export function mostPlacesGainedWinner(results: readonly Pick<RaceResult, "driverId" | "status" | "finishPosition" | "gridPosition" | "pitLaneStart">[]): Id | null {
   let best: { id: Id; gain: number; start: number } | null = null;
   for (const r of results) {
     if (r.status !== "finished" || r.finishPosition == null) continue;
@@ -117,7 +118,6 @@ export interface RaceContext {
   overrides: readonly DriverOverride[];
   results: ReadonlyMap<Id, RaceResult>; // by driverId, this race only
   settings: Settings;
-  mostPlacesGained: Id | null;
 }
 
 export function buildRaceContext(
@@ -132,7 +132,6 @@ export function buildRaceContext(
     overrides: raceOverrides,
     results: new Map(raceResults.map(r => [r.driverId, r])),
     settings,
-    mostPlacesGained: mostPlacesGainedWinner(raceResults),
   };
 }
 
@@ -170,7 +169,7 @@ export function scoreDriver(draftedDriverId: Id, activeConstructorId: Id | null,
   if (result.pole) bonuses.push({ kind: "pole", points: s.poleBonus });
   if (result.fastestLap) bonuses.push({ kind: "fastestLap", points: s.fastestLapBonus });
   if (result.topSpeed) bonuses.push({ kind: "topSpeed", points: s.topSpeedBonus });
-  if (ctx.mostPlacesGained === scoringDriverId) bonuses.push({ kind: "mostPlacesGained", points: s.mostPlacesGainedBonus });
+  if (result.mostPlacesGained) bonuses.push({ kind: "mostPlacesGained", points: s.mostPlacesGainedBonus });
   if (race.hasSprint && result.sprintWin) bonuses.push({ kind: "sprintWin", points: s.sprintWinBonus });
   if (race.hasSprint && result.sprintPole) bonuses.push({ kind: "sprintPole", points: s.sprintPoleBonus });
 

@@ -9,7 +9,7 @@ import { nextRace, useLeague } from "./league";
 const STATUSES = [["finished", "Finished"], ["dnf", "DNF"], ["dsq", "DSQ"], ["dns", "DNS"]];
 
 function blank() {
-  return { status: "", finishPosition: "", gridPosition: "", pitLaneStart: false, pole: false, fastestLap: false, topSpeed: false, sprintWin: false, sprintPole: false };
+  return { status: "", finishPosition: "", gridPosition: "", pitLaneStart: false, pole: false, fastestLap: false, topSpeed: false, mostPlacesGained: false, sprintWin: false, sprintPole: false };
 }
 
 function validate(rows, hasSprint) {
@@ -19,9 +19,10 @@ function validate(rows, hasSprint) {
   const dup = (vals, what) => { const seen = new Set(); for (const v of vals) { if (seen.has(v)) { errs.push(`${what} ${v} is used twice`); return; } seen.add(v); } };
   dup(rows.filter(r => r.finishPosition).map(r => r.finishPosition), "position");
   dup(rows.filter(r => r.gridPosition).map(r => r.gridPosition), "grid slot");
-  for (const [k, label] of [["pole", "pole"], ["fastestLap", "fastest lap"], ...(hasSprint ? [["sprintWin", "sprint win"], ["sprintPole", "sprint pole"]] : [])]) {
+  for (const [k, label] of [["pole", "pole"], ["fastestLap", "fastest lap"], ["mostPlacesGained", "most places gained"], ...(hasSprint ? [["sprintWin", "sprint win"], ["sprintPole", "sprint pole"]] : [])]) {
     if (rows.filter(r => r[k]).length > 1) errs.push(`only one driver can have ${label}`);
   }
+  if (rows.some(r => r.mostPlacesGained && r.status !== "finished")) errs.push("most places gained has to go to a driver who finished");
   return errs;
 }
 
@@ -67,7 +68,7 @@ export default function ResultsTab() {
       finishPosition: v.finishPosition === "" ? null : Number(v.finishPosition),
       gridPosition: v.gridPosition === "" ? null : Number(v.gridPosition),
       pitLaneStart: !!v.pitLaneStart, pole: !!v.pole, fastestLap: !!v.fastestLap,
-      topSpeed: !!v.topSpeed,
+      topSpeed: !!v.topSpeed, mostPlacesGained: !!v.mostPlacesGained,
       sprintWin: race.hasSprint && !!v.sprintWin, sprintPole: race.hasSprint && !!v.sprintPole,
     }));
     if (!rows.length) { setToast("Set a status for at least one driver.", "error"); return; }
@@ -82,7 +83,7 @@ export default function ResultsTab() {
   };
 
   if (!race) return null;
-  const cols = `minmax(150px,1fr) 150px 96px 60px 60px 48px 44px 40px 74px${race.hasSprint ? " 40px 40px" : ""}`;
+  const cols = `minmax(150px,1fr) 150px 96px 60px 60px 44px 40px 60px 74px${race.hasSprint ? " 40px 40px" : ""}`;
   const center = { textAlign: "center" };
 
   return (
@@ -99,7 +100,7 @@ export default function ResultsTab() {
               : "No results yet."}
         </span>
       </div>
-      <Tip>results have no cutoff. Fetch again or re-enter any race whenever the official classification changes, and every score recalculates. OpenF1 doesn't report pit-lane starts: tick the box below when it matters for most places gained.</Tip>
+      <Tip>results have no cutoff. Fetch again or re-enter any race whenever the official classification changes, and every score recalculates. A fetch ticks most places gained for you, but OpenF1 doesn't report pit-lane starts (they count as starting 22nd), so check that tick if someone started there.</Tip>
       <Toast toast={toast} />
 
       <div style={{ display: "flex", flexDirection: "column", gap: 12, animation: anim("up", 120) }}>
@@ -111,8 +112,9 @@ export default function ResultsTab() {
             <div style={{ minWidth: race.hasSprint ? 920 : 840 }}>
               <div style={{ display: "grid", gridTemplateColumns: cols, gap: 6, ...tableHead }}>
                 <span>Driver</span><span>Car</span><span>Status</span><span style={center}>Pos</span><span style={center}>Grid</span>
-                <span style={center} title="Started from the pit lane (counts as 22nd)">Pit</span><span style={center}>Pole</span><span style={center}>FL</span>
+                <span style={center}>Pole</span><span style={center}>FL</span>
                 <span style={center} title="Highest speed-trap reading in the race. Tick everyone who tied.">Top spd</span>
+                <span style={center} title="Most places gained, from the starting grid to the flag">Most gained</span>
                 {race.hasSprint && <><span style={center} title="Sprint win">SW</span><span style={center} title="Sprint pole">SP</span></>}
               </div>
               {seatDrivers.map(d => {
@@ -135,10 +137,10 @@ export default function ResultsTab() {
                     </select>
                     {numIn("finishPosition", 22)}
                     {numIn("gridPosition", 22)}
-                    {box("pitLaneStart")}
                     {box("pole")}
                     {box("fastestLap")}
                     {box("topSpeed")}
+                    {box("mostPlacesGained")}
                     {race.hasSprint && <>{box("sprintWin")}{box("sprintPole")}</>}
                   </div>
                 );

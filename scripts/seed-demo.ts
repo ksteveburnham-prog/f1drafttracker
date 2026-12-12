@@ -129,7 +129,7 @@ for (const step of PLAN) {
   for (const r of rows) results.push({ raceId: race.id, ...r });
   must(await db.from("race_results").insert(rows.map(r => ({
     race_id: race.id, driver_id: r.driverId, status: r.status, finish_position: r.finishPosition, grid_position: r.gridPosition,
-    pit_lane_start: r.pitLaneStart, pole: r.pole, fastest_lap: r.fastestLap, top_speed: r.topSpeed,
+    pit_lane_start: r.pitLaneStart, pole: r.pole, fastest_lap: r.fastestLap, top_speed: r.topSpeed, most_places_gained: r.mostPlacesGained,
     sprint_win: r.sprintWin, sprint_pole: r.sprintPole,
   }))), "results");
   must(await db.from("races").update({ status: "complete", results_source: "replay", results_updated_at: new Date().toISOString() }).eq("id", race.id), "complete race");

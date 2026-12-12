@@ -25,7 +25,7 @@ export function result(raceId: string, driverId: string, finishPosition: number 
   const status: ResultStatus = extra.status ?? (finishPosition == null ? "dnf" : "finished");
   return {
     raceId, driverId, status, finishPosition, gridPosition: null, pitLaneStart: false, pole: false, fastestLap: false,
-    topSpeed: false, sprintWin: false, sprintPole: false, ...extra,
+    topSpeed: false, mostPlacesGained: false, sprintWin: false, sprintPole: false, ...extra,
   };
 }
 

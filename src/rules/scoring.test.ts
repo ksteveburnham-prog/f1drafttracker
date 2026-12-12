@@ -62,6 +62,12 @@ describe("boost and bonuses", () => {
     expect(scoreDriver("ham", null, ctxFor([ham], res)).total).toBe(16);
     expect(scoreDriver("ham", null, ctxFor([ham], res, [], race("r1", 1, { hasSprint: true }))).total).toBe(16 + 5 + 3);
   });
+  it("gives most places gained to the driver marked for it, whatever the grid says", () => {
+    const a = driver("a", null), b = driver("b", null);
+    const ctx = ctxFor([a, b], [result("r1", "a", 3, { gridPosition: 20 }), result("r1", "b", 4, { gridPosition: 5, mostPlacesGained: true })]);
+    const kinds = (id: string) => scoreDriver(id, null, ctx).bonuses.map(x => x.kind);
+    expect([kinds("a"), kinds("b")]).toEqual([[], ["mostPlacesGained"]]);
+  });
   it("gives top speed to every driver marked for it, finishers or not", () => {
     const [a, b, c] = ["a", "b", "c"].map(id => driver(id, null));
     const ctx = ctxFor([a, b, c], [result("r1", "a", 3, { topSpeed: true }), result("r1", "b", null, { topSpeed: true }), result("r1", "c", 1)]);
