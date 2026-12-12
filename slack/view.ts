@@ -93,14 +93,19 @@ function isBoosted(league: League, raceId: Id, playerId: Id, driver: Driver): bo
 
 export interface PoolOption { driver: Driver; label: string }
 
-/** Drivers this player can take now, boosted cars first. */
+const lastName = (d: Driver) => d.name.split(" ").at(-1)!;
+
+/** Drivers this player can take now: boosted cars first, each group by last
+ * name. The asterisk marks Stroll, who has his own scoring rule. */
 export function pickOptions(view: DraftView, playerId: Id): { boosted: PoolOption[]; others: PoolOption[] } {
   const boosted: PoolOption[] = [], others: PoolOption[] = [];
-  for (const driver of draftPool(view.race.id, view.league.drivers, view.league.overrides, view.league.picks)) {
+  const pool = draftPool(view.race.id, view.league.drivers, view.league.overrides, view.league.picks)
+    .sort((a, b) => lastName(a).localeCompare(lastName(b)) || a.name.localeCompare(b.name));
+  for (const driver of pool) {
     const team = teamOf(view.league, view.race.id, driver)?.name;
-    const note = driver.scoringRule === "stroll" ? " (Stroll rule)"
-      : driver.scoringRule === "double_sub" ? ` (scores x${view.league.settings.doubleSubMultiplier})` : "";
-    const option = { driver, label: `${driver.name}${team ? ` — ${team}` : ""}${note}` };
+    const star = driver.scoringRule === "stroll" ? "*" : "";
+    const note = driver.scoringRule === "double_sub" ? ` (scores x${view.league.settings.doubleSubMultiplier})` : "";
+    const option = { driver, label: `${driver.name}${star}${team ? ` — ${team}` : ""}${note}` };
     (isBoosted(view.league, view.race.id, playerId, driver) ? boosted : others).push(option);
   }
   return { boosted, others };

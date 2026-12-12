@@ -126,7 +126,16 @@ describe("the driver list", () => {
     store.raw.active_constructor_declarations[0].constructor_id = "aston-martin";
     view = draftView(await store.load(), "r1", store.now)!;
     expect(pickOptions(view, "steve").boosted.map(o => o.driver.id)).toEqual(["alonso"]);
-    expect(pickOptions(view, "steve").others.map(o => o.label)).toContain("Stroll — Aston Martin (Stroll rule)");
+    expect(pickOptions(view, "steve").others.map(o => o.label)).toContain("Stroll* — Aston Martin");
+  });
+
+  it("sorts each group by last name", async () => {
+    store.raw.drivers.find(d => d.id === "bottas")!.name = "Valtteri Bottas";
+    store.raw.drivers.find(d => d.id === "albon")!.name = "Zed Albon";
+    await openBoard();
+    const { boosted, others } = pickOptions(draftView(await store.load(), "r1", store.now)!, "christine");
+    expect(boosted.map(o => o.driver.id)).toEqual(["hamilton", "leclerc"]);
+    expect(others.map(o => o.driver.id).slice(0, 6)).toEqual(["albon", "alonso", "antonelli", "bearman", "bortoleto", "bottas"]);
   });
 
   it("drops the boosted heading when those cars are gone", async () => {
@@ -143,7 +152,7 @@ describe("the driver list", () => {
     await openBoard();
     const prompt = read(slack.last(dm("christine")));
     expect(prompt).toContain("Tsunoda — Aston Martin (scores x2)");
-    expect(prompt).not.toContain("Stroll —");
+    expect(prompt).not.toContain("Stroll*");
   });
 
   it("names the chosen driver in the question without saving anything", async () => {
