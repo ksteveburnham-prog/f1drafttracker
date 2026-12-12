@@ -8,7 +8,7 @@ const ALL = "00000000-0000-0000-0000-000000000000";
 export async function cleanDemo(db: SupabaseClient) {
   // Unlock every race first so the draft guards let history be removed.
   must(await db.from("races").update({ draft_unlocked: true }).neq("id", ALL), "unlock races");
-  for (const table of ["drafts", "draft_orders", "active_constructor_declarations", "race_results", "race_driver_overrides"]) {
+  for (const table of ["drafts", "draft_orders", "active_constructor_declarations", "race_results", "race_driver_overrides", "slack_messages"]) {
     must(await db.from(table).delete().neq("race_id", ALL), `clear ${table}`);
   }
   must(await db.from("player_constructors").delete().neq("player_id", ALL), "clear constructor draft");

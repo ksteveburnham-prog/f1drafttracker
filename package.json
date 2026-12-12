@@ -15,9 +15,11 @@
     "env:local": "vite-node scripts/env-local.ts",
     "seed:demo": "vite-node scripts/seed-demo.ts",
     "seed:clean": "vite-node scripts/seed-clean.ts",
-    "fixtures:capture": "vite-node scripts/build-replay-fixtures.ts"
+    "fixtures:capture": "vite-node scripts/build-replay-fixtures.ts",
+    "slack": "vite-node slack/main.ts"
   },
   "dependencies": {
+    "@slack/bolt": "^5.2.0",
     "@supabase/supabase-js": "^2.39.0",
     "flag-icons": "^7.8.0",
     "react": "^18.2.0",

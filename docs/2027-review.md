@@ -35,7 +35,8 @@ Then open http://localhost:5173. The icon sheet is at http://localhost:5173/icon
 | `npm run env:local` | Write `.env.local` (git-ignored) pointing the app at the local stack |
 | `npm run seed:demo` | Load the demo season (wipes any previous demo state first) |
 | `npm run seed:clean` | Remove the demo state and keep the base seed, ready for a real season |
-| `npm test` | Run the 91 Vitest tests (rules, money, OpenF1 parser, seed checks) |
+| `npm run slack` | Start the Slack draft bot (one-time setup in `docs/slack-draft.md`) |
+| `npm test` | Run the 113 Vitest tests (rules, money, OpenF1 parser, seed checks, Slack bot) |
 | `npm run typecheck` | TypeScript check |
 
 **Safety guard:** the app refuses to start unless Supabase is on localhost (see `00-localhost-guard.jpg`). Vite also loads `.env`, which still holds the 2026 keys. Without `.env.local` the app would otherwise point at the live 2026 database; instead it stops with "Refusing to start", and no request goes out. The seed scripts have the same check.
@@ -140,7 +141,7 @@ All 2026 emoji are replaced by 35 custom SVG icons plus the form gauge, start li
 
 ## Tests and checks
 
-**Unit tests (91, all passing):** `src/rules/*.test.ts`, `src/lib/openf1.test.ts`. They cover every item in brief §8:
+**Unit tests (91 for the app, all passing; the Slack bot's 22 are described above):** `src/rules/*.test.ts`, `src/lib/openf1.test.ts`. They cover every item in brief §8:
 
 - every row of the boosted table, with integer rounding
 - Stroll when he finishes, DNFs, is disqualified, doesn't start (with and without a substitute), plus his bonuses
@@ -182,6 +183,16 @@ At Steve's request, the **Constructors** and **Settings** tabs are hidden from t
 
 This hides the tabs; it isn't a password. Anyone who knows the link can open organiser view. That's fine for the local prototype, and it belongs with open question 1 (access) before hosting.
 
+## Slack draft bot (2026-12-11)
+
+At Steve's request the weekly draft can also run in Slack: announcements and picks by private message, with one board card in the channel. Setup, use and limits are in `docs/slack-draft.md`.
+
+Checked so far:
+
+- 22 unit tests, including a full 21-pick draft, the lock, website undo, a double click, the constructor cap, restarts and Slack errors. Every message is checked against Block Kit's size limits.
+- One full 21-pick Miami draft through the real Slack library over Socket Mode, against a **fake Slack server** on this Mac and the local database, with one pick entered from outside Slack. The Miami data was restored afterwards.
+- **Not checked yet:** a real Slack workspace. That needs the app created and its tokens added, which only Steve can do.
+
 ## Departures from the brief, and why
 
 1. **Look:** the 2026 code's colours and fonts (`rgb(11,11,11)`, `rgb(225,6,0)`, Titillium Web / Orbitron / Montserrat) rather than the brief's `#0a0a0f` / `#E8002D` / DM Sans (decision 8). Christine's seat colour is cyan.
@@ -201,7 +212,7 @@ This hides the tabs; it isn't a password. Anyone who knows the link can open org
 7. **Form gauges lighten dark team colours** (Cadillac, Williams, Ferrari) so they're visible on the dark background. The 2026 colours are unchanged everywhere else.
 8. **Pit-lane starts:** OpenF1 doesn't report them. Its grid lists pit-lane starters at the back, which usually gives the same result; manual entry has the flag.
 9. **Access:** with no login, the database lets anyone with the local key read and write. That's fine on localhost, but needs a decision before hosting (see open questions).
-10. **Slack:** no message was sent (decision 10).
+10. **Slack:** the draft can run in Slack (added at Steve's request; decision 10). Results aren't posted, and no message has been sent to a real workspace.
 
 ## Open questions
 

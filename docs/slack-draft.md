@@ -1,0 +1,71 @@
+# Running the draft in Slack
+
+The bot ("Pit wall") handles the weekly draft: each player announces an active constructor, then picks drivers from a list when it's their turn. It uses the same rules and database checks as the website, so you can mix the two in one draft.
+
+It runs on this Mac, next to the local database. It connects out to Slack (Socket Mode), so nothing is hosted or deployed. **It only works while the Mac is awake, the local database is up and `npm run slack` is running.**
+
+## One-time setup
+
+You need permission to add apps to your Slack workspace, and Node 22 or later.
+
+1. Open https://api.slack.com/apps and choose **Create New App → From a manifest**. Pick your workspace, choose JSON, paste in the contents of `slack/manifest.json`, and create the app.
+2. On **Basic Information**, under **App-Level Tokens**, choose **Generate Token and Scopes**. Add the `connections:write` scope and generate it. Copy the token, which starts with `xapp-`.
+3. On **Install App**, install it to your workspace. Copy the **Bot User OAuth Token**, which starts with `xoxb-`.
+4. Copy the example settings file, then open `.env.slack` and paste in both tokens:
+
+```bash
+cp slack/env.example .env.slack
+```
+
+`.env.slack` is git-ignored. Don't paste the tokens anywhere else, including chat: anyone who has them can post as the bot.
+
+5. If you set up the local database before the bot was added, create its two tables. This keeps your data:
+
+```bash
+supabase migration up
+```
+
+6. Start the bot:
+
+```bash
+npm run slack
+```
+
+## Each race week
+
+1. The first time only, each player types `/draft join` and picks their name.
+2. Someone types `/draft` in the channel. The board for the next race goes up, and each player gets a private message asking for their active constructor.
+3. When all three have announced, the board opens and the first player gets a driver list. Cars from their active constructor are at the top, and drivers already taken aren't listed.
+4. They choose, press **Lock in** and confirm. The board updates and the next player gets their message.
+
+| Command | What it does |
+|---|---|
+| `/draft` | Posts the next race's board, or moves it to the bottom of the channel |
+| `/draft join` | Links your Slack account to a player |
+| `/draft leave` | Removes the link |
+| `/draft help` | Lists these |
+
+In a private channel, invite the bot first with `/invite @Pit wall`.
+
+## Good to know
+
+- **Undo** is on the website only. The bot notices and asks the right player again.
+- **The lock** is the same one the website uses. At the lock the open question closes and missing picks score 0. The bot never picks for anyone.
+- **No reminders.** Players get one message when it's their turn.
+- **Who's who** is on trust: anyone in the workspace can claim a free player with `/draft join`, so have all three join before the first draft. Once claimed, a name can't be taken by someone else.
+- **If the bot was off**, start it again. It catches up with anything that changed on the website.
+- **The board shows why someone picks first** ("lowest score at China"), which gives away the last result. The website's spoiler shield doesn't reach Slack.
+- `npm run db:reset` also clears who has joined. `seed:demo` and `seed:clean` keep that, but the bot forgets its old boards, so type `/draft` again.
+
+## How it's built
+
+| File | What it does |
+|---|---|
+| `slack/view.ts` | Works out where a race's draft stands, through `src/rules` |
+| `slack/blocks.ts` | Every message, as Block Kit |
+| `slack/bot.ts` | Checks and saves each click, then updates every message to match the database |
+| `slack/app.ts` | Connects the bot to Slack through Bolt |
+| `slack/store.ts` | Local database access |
+| `slack/main.ts` | `npm run slack` |
+
+Picks and announcements are saved with the same public key the website uses, so the database's own checks (lock, board open, right player) still apply. The bot's two tables, `slack_links` and `slack_messages`, can't be read by the website.

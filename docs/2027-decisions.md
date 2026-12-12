@@ -20,7 +20,7 @@ Recorded 2026-12-11. These settle the open points in `docs/2027-build-brief.md`.
 
 8. Keep the 2026 look from the code (`rgb(11,11,11)` background, `rgb(225,6,0)` red, Titillium Web / Orbitron / Montserrat), not the brief's `#0a0a0f` / `#E8002D` / DM Sans.
 9. Keep **Best Value Pick** with a new icon. Sprint badge = lightning bolt, locked = padlock, save button = no icon.
-10. **No Slack** post at the end.
+10. **No Slack** post at the end. *Changed 2026-12-11:* Steve asked for the weekly draft to run in Slack, so the draft bot (`slack/`, see "Slack draft" below) is an exception to brief §3.11. Results still don't go to Slack, and the 2026 function is untouched.
 11. **No scoring SQL views.** All scoring and money rules live in `src/rules/`, used by the UI.
 12. **Draft order** is fixed when the draft opens; a later results change does not redo a draft.
 
@@ -33,6 +33,16 @@ Recorded 2026-12-11. These settle the open points in `docs/2027-build-brief.md`.
 - Most places gained needs a gain of at least one place; a tie goes to the driver who started lower.
 - Delete the unused `src/components/*.jsx` on this branch.
 - The app refuses to start unless Supabase is on localhost.
+
+## Slack draft (2026-12-11)
+
+Steve approved the mockup: a channel card everyone sees, and a private message with a driver list for whoever is on the clock. Defaults I chose while building it, open to change:
+
+- The board goes up when someone types `/draft`. Nothing is posted on a schedule, and there are no reminders.
+- Each player links their own Slack account once with `/draft join`.
+- An announcement or pick made in Slack is final there; undo stays on the website.
+- Slack and the website can be mixed freely within one draft.
+- The bot only records clicks. A missed lock still scores 0.
 
 ## Calendar
 
