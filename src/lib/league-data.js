@@ -13,6 +13,10 @@ export const TABLES = [
   "race_results", "constructor_standings", "settings",
 ];
 
+const lastName = d => d.name.split(" ").at(-1);
+/** Driver pick lists, on the website and in Slack, go by last name. */
+const byLastName = (a, b) => lastName(a).localeCompare(lastName(b)) || a.name.localeCompare(b.name);
+
 const num = v => (v == null ? null : Number(v));
 
 export function mapRows(raw) {
@@ -21,7 +25,7 @@ export function mapRows(raw) {
   const drivers = (raw.drivers ?? []).map(d => ({
     id: d.id, name: d.name, constructorId: d.constructor_id, number: d.number, active: d.active,
     isSubstitute: d.is_substitute, scoringRule: d.scoring_rule,
-  })).sort((a, b) => a.name.localeCompare(b.name));
+  })).sort(byLastName);
   const races = (raw.races ?? []).map(r => ({
     id: r.id, round: r.round, name: r.name, countryCode: r.country_code, raceAt: r.race_at, draftLockAt: r.draft_lock_at,
     hasSprint: r.has_sprint, status: r.status, draftUnlocked: r.draft_unlocked, draftStartedAt: r.draft_started_at ?? null, openf1MeetingKey: r.openf1_meeting_key,
