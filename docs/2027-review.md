@@ -51,7 +51,7 @@ Then open http://localhost:5173. The icon sheet is at http://localhost:5173/icon
 - **Draft order:** each round's order came from the previous round's scores, exactly as the app works it out.
 - **Substitute:** in Saudi Arabia, Yuki replaced Lance Stroll after the draft. He scores ×2 for whoever drafted Stroll.
 - **Constructor standings:** running totals from the five replayed races (official F1 points, Grand Prix plus sprint), so the props show on the Ledger.
-- **Round 6 (Miami):** Steve and Trevor have announced, and Christine hasn't, so the draft board is closed. Miami also has a 2026 replay attached (Monaco), so you can test the fetch.
+- **Round 6 (Miami):** Steve and Trevor have announced, and Christine hasn't, so the draft board is closed.
 
 ## What was built, screen by screen
 
@@ -92,7 +92,7 @@ Then open http://localhost:5173. The icon sheet is at http://localhost:5173/icon
 
 ### Results
 - **Live fetch:** **Fetch from OpenF1** finds the 2027 meeting by date. For a race that hasn't happened it says so: "OpenF1 has no classification for Miami Gardens (United States) yet".
-- **Replay:** **Replay 2026 data** loads a captured 2026 race. The bundled replay races are listed in `src/fixtures/openf1-2026/`.
+- **Replay:** the **Replay 2026 data** button was removed at Steve's request (2026-12-11). Only the demo seed still replays 2026 races.
 - **Manual entry:** covers every scoring field: status, position, grid, pit-lane start, pole, fastest lap, top speed, and on sprint weekends sprint win and sprint pole. It's validated, so it rejects duplicate positions or two poles.
 - **No cutoff:** re-fetching or re-entering any race recalculates everything.
 

@@ -29,7 +29,7 @@ export function mapRows(raw) {
   const races = (raw.races ?? []).map(r => ({
     id: r.id, round: r.round, name: r.name, countryCode: r.country_code, raceAt: r.race_at, draftLockAt: r.draft_lock_at,
     hasSprint: r.has_sprint, status: r.status, draftUnlocked: r.draft_unlocked, draftStartedAt: r.draft_started_at ?? null, openf1MeetingKey: r.openf1_meeting_key,
-    replayMeetingKey: r.replay_meeting_key, resultsSource: r.results_source, resultsUpdatedAt: r.results_updated_at,
+    resultsSource: r.results_source, resultsUpdatedAt: r.results_updated_at,
   })).sort((a, b) => a.round - b.round);
   const overrides = (raw.race_driver_overrides ?? []).map(o => ({
     id: o.id, raceId: o.race_id, driverId: o.driver_id, constructorId: o.constructor_id, active: o.active, replacesDriverId: o.replaces_driver_id,

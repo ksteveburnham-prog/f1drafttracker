@@ -76,9 +76,9 @@ export default function ResultsTab() {
     run(() => saveResults(race.id, rows, "manual"), `Results saved for ${race.name}: ${rows.length} drivers. Scores recalculated.`);
   };
 
-  const doFetch = replay => {
-    if (race.status === "complete" && !window.confirm(`Replace the saved ${race.name} results with ${replay ? "the replayed 2026 data" : "OpenF1's latest classification"}?`)) return;
-    run(() => fetchResults(data, race, { replay }), out => `${race.name}: ${out.count} drivers loaded from ${replay ? "2026 replay" : "OpenF1"} (${out.meetingName}).${out.unmatched.length ? ` Not on the grid, skipped: ${out.unmatched.join(", ")}.` : ""}`);
+  const doFetch = () => {
+    if (race.status === "complete" && !window.confirm(`Replace the saved ${race.name} results with OpenF1's latest classification?`)) return;
+    run(() => fetchResults(data, race), out => `${race.name}: ${out.count} drivers loaded from OpenF1 (${out.meetingName}).${out.unmatched.length ? ` Not on the grid, skipped: ${out.unmatched.join(", ")}.` : ""}`);
   };
 
   if (!race) return null;
@@ -90,14 +90,9 @@ export default function ResultsTab() {
       <RacePicker races={data.races} value={selRace} onChange={setSelRace} label="Select race" />
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", animation: anim("up", 60) }}>
-        <Button kind="outline" disabled={busy || race.status === "cancelled"} onClick={() => doFetch(false)}>
+        <Button kind="outline" disabled={busy || race.status === "cancelled"} onClick={doFetch}>
           <WheelGun size={16} />{busy ? "Fetching…" : `Fetch R${race.round} from OpenF1`}
         </Button>
-        {race.replayMeetingKey && (
-          <Button kind="ghost" disabled={busy} onClick={() => doFetch(true)} title={`Replay 2026 OpenF1 meeting ${race.replayMeetingKey}`}>
-            <WheelGun size={16} />Replay 2026 data
-          </Button>
-        )}
         <span style={{ fontSize: 12, color: C.textFaint }}>
           {race.status === "cancelled" ? "Cancelled — nobody scores or pays."
             : race.resultsUpdatedAt ? `Last saved ${fmtLocal(race.resultsUpdatedAt)} from ${race.resultsSource === "replay" ? "2026 replay" : race.resultsSource === "openf1" ? "OpenF1" : "manual entry"}.`

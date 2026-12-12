@@ -1,7 +1,7 @@
 // Writes to the local database. Every function throws on error with a
 // readable message; screens show it in a yellow-flag banner.
 import { computeDraftOrder } from "../rules";
-import { parseBundle, REPLAY_ALIASES, fetchBundle, findMeetingKey, loadReplayBundle } from "./openf1";
+import { parseBundle, fetchBundle, findMeetingKey } from "./openf1";
 import { supabase } from "./supabase";
 
 function check({ error }) {
@@ -80,37 +80,17 @@ export async function saveResults(raceId, rows, source) {
   check(await supabase.from("races").update({ status: "complete", results_source: source, results_updated_at: new Date().toISOString() }).eq("id", raceId));
 }
 
-/** Fetch from OpenF1 (live) or replay a captured 2026 meeting, parse, save. */
-export async function fetchResults(data, race, { replay }) {
-  let bundle;
-  if (replay) {
-    bundle = await loadReplayBundle(race.replayMeetingKey);
-  } else {
-    const key = race.openf1MeetingKey ?? await findMeetingKey(race.raceAt);
-    if (!key) throw new Error(`OpenF1 has no meeting for ${race.name} yet. Enter the results manually, or try again after the race.`);
-    bundle = await fetchBundle(key);
-    if (!race.openf1MeetingKey) await supabase.from("races").update({ openf1_meeting_key: key }).eq("id", race.id);
-  }
-  const aliases = replay ? { ...REPLAY_ALIASES, ...replaySubAliases(data, race) } : liveSubAliases(data, race);
-  const { rows, unmatched } = parseBundle(bundle, data.drivers, { hasSprint: race.hasSprint, aliases });
+/** Fetch the race from OpenF1, parse and save it. A substitute needs no
+ * mapping: the live data names him himself. */
+export async function fetchResults(data, race) {
+  const key = race.openf1MeetingKey ?? await findMeetingKey(race.raceAt);
+  if (!key) throw new Error(`OpenF1 has no meeting for ${race.name} yet. Enter the results manually, or try again after the race.`);
+  const bundle = await fetchBundle(key);
+  if (!race.openf1MeetingKey) await supabase.from("races").update({ openf1_meeting_key: key }).eq("id", race.id);
+  const { rows, unmatched } = parseBundle(bundle, data.drivers, { hasSprint: race.hasSprint });
   if (!rows.length) throw new Error(`${bundle.meetingName}: no classified cars found.`);
-  await saveResults(race.id, rows, replay ? "replay" : "openf1");
+  await saveResults(race.id, rows, "openf1");
   return { count: rows.length, unmatched, meetingName: bundle.meetingName };
-}
-
-/** A replayed substitute drives the replaced driver's 2026 car. */
-function replaySubAliases(data, race) {
-  const out = {};
-  for (const o of data.overrides.filter(o => o.raceId === race.id && o.replacesDriverId)) {
-    const replaced = data.drivers.find(d => d.id === o.replacesDriverId);
-    const sub = data.drivers.find(d => d.id === o.driverId);
-    if (replaced && sub) out[replaced.name.split(" ").slice(-1)[0]] = sub.name;
-  }
-  return out;
-}
-
-function liveSubAliases() {
-  return {}; // live data names the substitute himself
 }
 
 // ── Standings, settings, races, substitutes ──
