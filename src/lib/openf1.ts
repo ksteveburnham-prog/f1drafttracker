@@ -44,7 +44,7 @@ export interface ParsedResult {
   pitLaneStart: boolean;
   pole: boolean;
   fastestLap: boolean;
-  topSpeedKph: number | null;
+  topSpeed: boolean;
   sprintWin: boolean;
   sprintPole: boolean;
 }
@@ -90,6 +90,9 @@ export function parseBundle(
   }
   const grid = new Map(bundle.grid.map(g => [g.number, g.position]));
 
+  // The fastest reading among drivers on our grid; everyone who ties gets it.
+  const best = Math.max(...bundle.result.filter(r => idByNumber.has(r.number)).map(r => topSpeed.get(r.number) ?? -1));
+
   const rows: ParsedResult[] = [];
   for (const r of bundle.result) {
     const driverId = idByNumber.get(r.number);
@@ -103,7 +106,7 @@ export function parseBundle(
       pitLaneStart: false,
       pole: r.number === pole,
       fastestLap: r.number === fastest?.n,
-      topSpeedKph: topSpeed.get(r.number) ?? null,
+      topSpeed: topSpeed.has(r.number) && topSpeed.get(r.number) === best,
       sprintWin: r.number === sprintWin,
       sprintPole: r.number === sprintPole,
     });

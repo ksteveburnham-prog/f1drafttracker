@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyBoost, bestValuePick, buildRaceContext, finishPoints, mostPlacesGainedWinner, pickWinner, scoreDriver,
-  scoreRace, scoreSeason, topSpeedWinners, type PlayerRaceScore,
+  scoreRace, scoreSeason, type PlayerRaceScore,
 } from "./scoring";
 import { settingsFromRows, DEFAULT_SETTINGS } from "./settings";
 import { declare, driver, pick, players, race, result, S, sub } from "./test-helpers";
@@ -62,13 +62,11 @@ describe("boost and bonuses", () => {
     expect(scoreDriver("ham", null, ctxFor([ham], res)).total).toBe(16);
     expect(scoreDriver("ham", null, ctxFor([ham], res, [], race("r1", 1, { hasSprint: true }))).total).toBe(16 + 5 + 3);
   });
-  it("gives top speed to every driver tied on the highest reading, finishers or not", () => {
-    const res = [
-      result("r1", "a", 3, { topSpeedKph: 341 }),
-      result("r1", "b", null, { topSpeedKph: 341 }),
-      result("r1", "c", 1, { topSpeedKph: 339 }),
-    ];
-    expect([...topSpeedWinners(res)].sort()).toEqual(["a", "b"]);
+  it("gives top speed to every driver marked for it, finishers or not", () => {
+    const [a, b, c] = ["a", "b", "c"].map(id => driver(id, null));
+    const ctx = ctxFor([a, b, c], [result("r1", "a", 3, { topSpeed: true }), result("r1", "b", null, { topSpeed: true }), result("r1", "c", 1)]);
+    const bonus = (id: string) => scoreDriver(id, null, ctx).bonuses.filter(x => x.kind === "topSpeed").map(x => x.points);
+    expect([bonus("a"), bonus("b"), bonus("c")]).toEqual([[2], [2], []]);
   });
   it("uses bonus amounts from settings", () => {
     const s = settingsFromRows([{ key: "bonus_pole", value: 7 }, { key: "boost_pct", value: "x" }]);

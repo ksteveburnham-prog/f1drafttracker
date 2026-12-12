@@ -9,7 +9,7 @@ import { nextRace, useLeague } from "./league";
 const STATUSES = [["finished", "Finished"], ["dnf", "DNF"], ["dsq", "DSQ"], ["dns", "DNS"]];
 
 function blank() {
-  return { status: "", finishPosition: "", gridPosition: "", pitLaneStart: false, pole: false, fastestLap: false, topSpeedKph: "", sprintWin: false, sprintPole: false };
+  return { status: "", finishPosition: "", gridPosition: "", pitLaneStart: false, pole: false, fastestLap: false, topSpeed: false, sprintWin: false, sprintPole: false };
 }
 
 function validate(rows, hasSprint) {
@@ -53,7 +53,7 @@ export default function ResultsTab() {
     for (const d of seatDrivers) {
       const ex = data.results.find(r => r.raceId === race.id && r.driverId === d.id);
       f[d.id] = ex
-        ? { ...ex, finishPosition: ex.finishPosition ?? "", gridPosition: ex.gridPosition ?? "", topSpeedKph: ex.topSpeedKph ?? "" }
+        ? { ...ex, finishPosition: ex.finishPosition ?? "", gridPosition: ex.gridPosition ?? "" }
         : blank();
     }
     setForm(f);
@@ -67,7 +67,7 @@ export default function ResultsTab() {
       finishPosition: v.finishPosition === "" ? null : Number(v.finishPosition),
       gridPosition: v.gridPosition === "" ? null : Number(v.gridPosition),
       pitLaneStart: !!v.pitLaneStart, pole: !!v.pole, fastestLap: !!v.fastestLap,
-      topSpeedKph: v.topSpeedKph === "" ? null : Number(v.topSpeedKph),
+      topSpeed: !!v.topSpeed,
       sprintWin: race.hasSprint && !!v.sprintWin, sprintPole: race.hasSprint && !!v.sprintPole,
     }));
     if (!rows.length) { setToast("Set a status for at least one driver.", "error"); return; }
@@ -112,7 +112,7 @@ export default function ResultsTab() {
               <div style={{ display: "grid", gridTemplateColumns: cols, gap: 6, ...tableHead }}>
                 <span>Driver</span><span>Car</span><span>Status</span><span style={center}>Pos</span><span style={center}>Grid</span>
                 <span style={center} title="Started from the pit lane (counts as 22nd)">Pit</span><span style={center}>Pole</span><span style={center}>FL</span>
-                <span style={center} title="Speed-trap maximum, km/h">Top kph</span>
+                <span style={center} title="Highest speed-trap reading in the race. Tick everyone who tied.">Top spd</span>
                 {race.hasSprint && <><span style={center} title="Sprint win">SW</span><span style={center} title="Sprint pole">SP</span></>}
               </div>
               {seatDrivers.map(d => {
@@ -120,9 +120,9 @@ export default function ResultsTab() {
                 const box = field => (
                   <span style={center}><input type="checkbox" checked={!!f[field]} onChange={e => upd(d.id, field, e.target.checked)} aria-label={`${d.name} ${field}`} style={{ width: 15, height: 15, cursor: "pointer", accentColor: C.red }} /></span>
                 );
-                const numIn = (field, max, width = 50, step) => (
-                  <span style={center}><input type="number" min="1" max={max} step={step} value={f[field] ?? ""} onChange={e => upd(d.id, field, e.target.value)} aria-label={`${d.name} ${field}`}
-                    style={{ ...inputStyle, width, padding: "5px 6px", textAlign: "center", fontFamily: FONT.display, fontSize: 12 }} /></span>
+                const numIn = (field, max) => (
+                  <span style={center}><input type="number" min="1" max={max} value={f[field] ?? ""} onChange={e => upd(d.id, field, e.target.value)} aria-label={`${d.name} ${field}`}
+                    style={{ ...inputStyle, width: 50, padding: "5px 6px", textAlign: "center", fontFamily: FONT.display, fontSize: 12 }} /></span>
                 );
                 return (
                   <div key={d.id} style={{ display: "grid", gridTemplateColumns: cols, gap: 6, alignItems: "center", padding: "6px 20px", borderTop: `1px solid ${C.rowLine}` }}>
@@ -138,7 +138,7 @@ export default function ResultsTab() {
                     {box("pitLaneStart")}
                     {box("pole")}
                     {box("fastestLap")}
-                    {numIn("topSpeedKph", 400, 68, "0.1")}
+                    {box("topSpeed")}
                     {race.hasSprint && <>{box("sprintWin")}{box("sprintPole")}</>}
                   </div>
                 );

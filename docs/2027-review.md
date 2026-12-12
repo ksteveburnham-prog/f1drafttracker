@@ -204,7 +204,7 @@ Checked so far:
 3. **No 2027 edge function.** OpenF1 allows browser requests, so the Results tab fetches directly and parses with `src/lib/openf1.ts`. That parser is shared with the replay fixtures and the demo seed, and can move into an edge function when the app is hosted and needs a cron. The 2026 functions are untouched; the local edge runtime is switched off.
 4. **Data model changes from §7's suggested shape:**
    - **Result status:** `race_results.status` (finished, dnf, dsq, dns) replaces the `classified`/`dsq`/`dns` booleans, so the three can't contradict each other.
-   - **Computed bonuses:** most places gained and top speed are worked out from grid, finish and speed data rather than stored as flags, so they follow corrections automatically.
+   - **Computed bonuses:** most places gained is worked out from grid and finish data rather than stored as a flag, so it follows corrections automatically. Top speed worked that way too until 2026-12-11, when Steve asked for a tick box; a fetch from OpenF1 ticks the fastest driver for you.
    - **New `draft_orders` table:** fixes the pick order when the board opens (decision 12).
    - **New columns:**
      - `races`: `draft_unlocked`, `openf1_meeting_key`, `replay_meeting_key`, `results_source`

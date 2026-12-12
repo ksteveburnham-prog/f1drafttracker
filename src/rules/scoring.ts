@@ -87,17 +87,6 @@ export function mostPlacesGainedWinner(results: readonly RaceResult[]): Id | nul
   return best?.id ?? null;
 }
 
-/** Highest speed-trap reading in the Grand Prix; every driver on that speed
- * gets the bonus. Non-finishers are eligible. */
-export function topSpeedWinners(results: readonly RaceResult[]): Set<Id> {
-  let max = -Infinity;
-  for (const r of results) if (r.topSpeedKph != null && r.topSpeedKph > max) max = r.topSpeedKph;
-  const out = new Set<Id>();
-  if (max === -Infinity) return out;
-  for (const r of results) if (r.topSpeedKph === max) out.add(r.driverId);
-  return out;
-}
-
 // ── Driver and player scoring ──
 
 export type BonusKind = "pole" | "fastestLap" | "topSpeed" | "mostPlacesGained" | "sprintWin" | "sprintPole";
@@ -129,7 +118,6 @@ export interface RaceContext {
   results: ReadonlyMap<Id, RaceResult>; // by driverId, this race only
   settings: Settings;
   mostPlacesGained: Id | null;
-  topSpeed: ReadonlySet<Id>;
 }
 
 export function buildRaceContext(
@@ -145,7 +133,6 @@ export function buildRaceContext(
     results: new Map(raceResults.map(r => [r.driverId, r])),
     settings,
     mostPlacesGained: mostPlacesGainedWinner(raceResults),
-    topSpeed: topSpeedWinners(raceResults),
   };
 }
 
@@ -182,7 +169,7 @@ export function scoreDriver(draftedDriverId: Id, activeConstructorId: Id | null,
   const bonuses: BonusLine[] = [];
   if (result.pole) bonuses.push({ kind: "pole", points: s.poleBonus });
   if (result.fastestLap) bonuses.push({ kind: "fastestLap", points: s.fastestLapBonus });
-  if (ctx.topSpeed.has(scoringDriverId)) bonuses.push({ kind: "topSpeed", points: s.topSpeedBonus });
+  if (result.topSpeed) bonuses.push({ kind: "topSpeed", points: s.topSpeedBonus });
   if (ctx.mostPlacesGained === scoringDriverId) bonuses.push({ kind: "mostPlacesGained", points: s.mostPlacesGainedBonus });
   if (race.hasSprint && result.sprintWin) bonuses.push({ kind: "sprintWin", points: s.sprintWinBonus });
   if (race.hasSprint && result.sprintPole) bonuses.push({ kind: "sprintPole", points: s.sprintPoleBonus });

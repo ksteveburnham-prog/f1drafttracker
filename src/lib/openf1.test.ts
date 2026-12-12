@@ -27,7 +27,7 @@ describe("OpenF1 replay parser", () => {
     expect(rows.filter(r => r.fastestLap)).toHaveLength(1);
     expect(rows.filter(r => r.sprintWin)).toHaveLength(1);
     expect(rows.filter(r => r.sprintPole)).toHaveLength(1);
-    expect(rows.some(r => r.topSpeedKph != null)).toBe(true);
+    expect(rows.filter(r => r.topSpeed)).toHaveLength(1);
   });
 
   it("treats a car classified on distance but retired as a DNF (decision 1)", () => {

@@ -82,7 +82,7 @@ export interface RaceResult {
   pitLaneStart: boolean;
   pole: boolean;
   fastestLap: boolean;
-  topSpeedKph: number | null;
+  topSpeed: boolean; // highest speed-trap reading; ties all get it
   sprintWin: boolean;
   sprintPole: boolean;
 }

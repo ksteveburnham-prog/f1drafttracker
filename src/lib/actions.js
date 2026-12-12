@@ -64,7 +64,7 @@ function toRow(raceId, r) {
   return {
     race_id: raceId, driver_id: r.driverId, status: r.status,
     finish_position: r.finishPosition || null, grid_position: r.gridPosition || null, pit_lane_start: !!r.pitLaneStart,
-    pole: !!r.pole, fastest_lap: !!r.fastestLap, top_speed_kph: r.topSpeedKph ?? null,
+    pole: !!r.pole, fastest_lap: !!r.fastestLap, top_speed: !!r.topSpeed,
     sprint_win: !!r.sprintWin, sprint_pole: !!r.sprintPole,
   };
 }
