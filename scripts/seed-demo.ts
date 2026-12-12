@@ -37,12 +37,13 @@ const D = Object.fromEntries(drivers.map(d => [d.name, d.id]));
 const races: Race[] = raceRows.map(r => ({
   id: r.id as string, round: r.round as number, name: r.name as string, countryCode: r.country_code as string,
   raceAt: r.race_at as string, draftLockAt: r.draft_lock_at as string, hasSprint: r.has_sprint as boolean,
-  status: "scheduled", draftUnlocked: false,
+  status: "scheduled", draftUnlocked: false, draftStartedAt: null,
 }));
 const byRound = (n: number) => races.find(r => r.round === n)!;
 
 // Let the guards accept seeded history whatever today's date is.
 must(await db.from("races").update({ draft_unlocked: true }).lte("round", 6), "unlock demo races");
+must(await db.from("races").update({ draft_started_at: new Date().toISOString() }).lte("round", 6), "start demo drafts");
 
 // ── Season setup ──
 const karting = [{ playerId: P.Trevor, rank: 1 }, { playerId: P.Christine, rank: 2 }, { playerId: P.Steve, rank: 3 }];

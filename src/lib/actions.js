@@ -26,6 +26,12 @@ export async function undoConstructorPick(pickNo) {
 
 // ── Weekly draft ──
 
+/** The commissioner opens a race's draft. Until then the database refuses
+ * announcements and picks. A second click keeps the first start time. */
+export async function startDraft(raceId) {
+  check(await supabase.from("races").update({ draft_started_at: new Date().toISOString() }).eq("id", raceId).is("draft_started_at", null));
+}
+
 /** Announce an active constructor. When this completes the set of three,
  * fix the pick order for the race (decision 12). */
 export async function announce(data, derived, raceId, playerId, constructorId) {

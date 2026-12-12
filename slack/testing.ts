@@ -25,7 +25,7 @@ export class MemoryStore implements Store {
   linked: Link[] = [];
   sent: StoredMessage[] = [];
   raw: Record<string, Row[]> = {
-    players: ["Steve", "Trevor", "Christine"].map((name, seat) => ({ id: id(name), name, seat })),
+    players: ["Steve", "Trevor", "Christine"].map((name, seat) => ({ id: id(name), name, seat, is_commissioner: name === "Steve" })),
     constructors: Object.keys(TEAMS).map(name => ({ id: id(name), name, color: "#fff" })),
     drivers: [
       ...Object.entries(TEAMS).flatMap(([team, names]) => names.map(name => ({
@@ -36,7 +36,7 @@ export class MemoryStore implements Store {
     // Four races, so each constructor can be active twice.
     races: [1, 2, 3, 4].map(round => ({
       id: `r${round}`, round, name: round === 1 ? "Bahrain" : `Race ${round}`, race_at: new Date(LOCK + round * 7 * 86_400_000).toISOString(),
-      draft_lock_at: new Date(LOCK + (round - 1) * 7 * 86_400_000).toISOString(), status: "scheduled", draft_unlocked: false,
+      draft_lock_at: new Date(LOCK + (round - 1) * 7 * 86_400_000).toISOString(), status: "scheduled", draft_unlocked: false, draft_started_at: null,
     })),
     // Race 1 pick order works out as Christine, Steve, Trevor.
     karting_results: [["Trevor", 1], ["Christine", 2], ["Steve", 3]].map(([p, rank]) => ({ player_id: id(p as string), rank })),
@@ -59,8 +59,10 @@ export class MemoryStore implements Store {
 
   private guardLock(raceId: Id) {
     const r = this.race(raceId);
+    if (!r.draft_started_at) throw new Refused(`The commissioner hasn't started the ${r.name} draft yet`);
     if (!r.draft_unlocked && this.now >= Date.parse(r.draft_lock_at)) throw new Refused(`The ${r.name} draft locked`);
   }
+  async startDraft(raceId: Id) { this.race(raceId).draft_started_at ??= new Date(this.now).toISOString(); }
   async addAnnouncement(race_id: Id, player_id: Id, constructor_id: Id) {
     this.guardLock(race_id);
     const rows = this.raw.active_constructor_declarations;

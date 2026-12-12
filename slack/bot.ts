@@ -5,7 +5,7 @@
 //
 // It only records what a player clicks; it never picks for anyone.
 import { nextRace } from "../src/lib/league-data";
-import { draftPool, type Id, type Race } from "../src/rules";
+import { draftPool, startBlockedReason, type Id, type Race } from "../src/rules";
 import * as blocks from "./blocks";
 import type { Message } from "./blocks";
 import { AlreadyTaken, contentHash, Refused, type Link, type Store, type StoredMessage } from "./store";
@@ -40,27 +40,64 @@ export class DraftBot {
 
   // ── Commands ── (each returns a private reply)
 
-  start(channel: string): Promise<string> {
+  /** The commissioner opens the next race's draft and puts its board here. */
+  start(userId: string, channel: string): Promise<string> {
     return this.serial(async () => {
-      const league = await this.store.load();
-      const race = nextRace(league.races) as Race | null;
-      if (!race) return "There are no races left to draft.";
-      if (!setupDone(league)) return "Season setup isn't finished: the karting qualifier and the constructor draft come first.";
-      const view = draftView(league, race.id, this.now())!;
-      const old = (await this.store.messages()).find(m => m.raceId === race.id && m.key === "board");
-      const card = blocks.boardCard(view, mentions(await this.store.links()));
-      let posted;
-      try {
-        posted = await this.slack.post(channel, card);
-      } catch (e) {
-        if (["not_in_channel", "channel_not_found"].includes(slackErrorCode(e) ?? "")) return "I can't post here yet. Type `/invite` in this channel and add this app, then try `/draft` again.";
-        throw e;
-      }
-      await this.store.saveMessage({ raceId: race.id, key: "board", ...posted, isPrompt: false, content: contentHash(card) });
-      if (old) await this.attempt("retire the old board", () => this.slack.update(old.channel, old.ts, blocks.movedCard(view)));
-      await this.syncRace(league, race.id);
-      return old ? `Moved the ${race.name} draft board here.` : `Posted the ${race.name} draft board. Anyone who has joined gets a private message when it's their turn.`;
+      const next = await this.nextDraft();
+      if (typeof next === "string") return next;
+      const { league, race } = next;
+      const boss = league.players.find(p => p.isCommissioner);
+      const me = (await this.store.links()).find(l => l.slackUserId === userId)?.playerId;
+      if (!boss || me !== boss.id) return `Only ${boss?.name ?? "the commissioner"} can start the draft.${me ? "" : " If that's you, use `/draft join` first."}`;
+      if (race.draftStartedAt) return `The ${race.name} draft has already started. Use \`/draft\` to move its board here.`;
+      const blocked = startBlockedReason(race, league.races, this.now());
+      if (blocked) return blocked;
+      // Board first: if the bot can't post here, nothing has started.
+      const refused = await this.postBoard(league, race.id, channel);
+      if (refused) return refused;
+      await this.store.startDraft(race.id);
+      await this.syncRace(await this.store.load(), race.id);
+      return `Started the ${race.name} draft. Everyone who has joined has a private message asking for their active constructor.`;
     });
+  }
+
+  /** Anyone can bring a started draft's board to where they are. */
+  showBoard(channel: string): Promise<string> {
+    return this.serial(async () => {
+      const next = await this.nextDraft();
+      if (typeof next === "string") return next;
+      const { league, race } = next;
+      if (!race.draftStartedAt) return `The ${race.name} draft hasn't started. ${league.players.find(p => p.isCommissioner)?.name ?? "The commissioner"} starts it with \`/draft start\` or on the website.`;
+      const refused = await this.postBoard(league, race.id, channel);
+      if (refused) return refused;
+      await this.syncRace(league, race.id);
+      return `The ${race.name} draft board is here now.`;
+    });
+  }
+
+  private async nextDraft(): Promise<string | { league: League; race: Race }> {
+    const league = await this.store.load();
+    const race = nextRace(league.races) as Race | null;
+    if (!race) return "There are no races left to draft.";
+    if (!setupDone(league)) return "Season setup isn't finished: the karting qualifier and the constructor draft come first.";
+    return { league, race };
+  }
+
+  /** Returns a reply if Slack won't let the bot post in this channel. */
+  private async postBoard(league: League, raceId: Id, channel: string): Promise<string | null> {
+    const view = draftView(league, raceId, this.now())!;
+    const old = (await this.store.messages()).find(m => m.raceId === raceId && m.key === "board");
+    const card = blocks.boardCard(view, mentions(await this.store.links()));
+    let posted;
+    try {
+      posted = await this.slack.post(channel, card);
+    } catch (e) {
+      if (["not_in_channel", "channel_not_found"].includes(slackErrorCode(e) ?? "")) return "I can't post here yet. Type `/invite` in this channel and add this app, then try again.";
+      throw e;
+    }
+    await this.store.saveMessage({ raceId, key: "board", ...posted, isPrompt: false, content: contentHash(card) });
+    if (old) await this.attempt("retire the old board", () => this.slack.update(old.channel, old.ts, blocks.movedCard(view)));
+    return null;
   }
 
   joinPrompt(userId: string): Promise<string | Message> {
@@ -195,9 +232,20 @@ export class DraftBot {
   }
 
   private async syncEverything() {
-    const boards = (await this.store.messages()).filter(m => m.key === "board");
+    let boards = (await this.store.messages()).filter(m => m.key === "board");
     if (!boards.length) return;
     const league = await this.store.load();
+    // Started on the website: put the board where the last one went.
+    const race = nextRace(league.races) as Race | null;
+    if (race && !boards.some(b => b.raceId === race.id) && draftView(league, race.id, this.now())!.stage === "announcing") {
+      const round = (id: Id) => league.races.find(r => r.id === id)?.round ?? 0;
+      const last = boards.reduce((a, b) => (round(b.raceId) > round(a.raceId) ? b : a));
+      await this.attempt("post the new board", async () => {
+        const refused = await this.postBoard(league, race.id, last.channel);
+        if (refused) this.log(`Couldn't post the ${race.name} board in the last channel used.`);
+      });
+      boards = (await this.store.messages()).filter(m => m.key === "board");
+    }
     for (const b of boards) await this.attempt("refresh a draft", () => this.syncRace(league, b.raceId));
   }
 
@@ -283,6 +331,7 @@ function closedReason(view: DraftView, otherwise: string): string {
   if (view.stage === "locked") return `The ${view.race.name} draft is locked.`;
   if (view.stage === "cancelled") return `${view.race.name} is cancelled.`;
   if (view.stage === "complete") return `The ${view.race.name} draft is finished.`;
+  if (view.stage === "not-started") return `The ${view.race.name} draft hasn't started yet.`;
   if (view.stage === "announcing") return "The board isn't open yet: not everyone has announced.";
   return `${otherwise} for ${view.race.name}.`;
 }

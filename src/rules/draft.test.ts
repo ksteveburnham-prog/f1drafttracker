@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   activeConstructorCap, computeDraftOrder, declarationOptions, draftBoardStatus, draftPool, isDraftLocked,
-  kartingOrders, snakeOrder, snakeSeat, usesLeft,
+  kartingOrders, snakeOrder, snakeSeat, startBlockedReason, usesLeft,
 } from "./draft";
 import type { RaceOutcome, PlayerRaceScore } from "./scoring";
 import { declare, driver, pick, race, sub } from "./test-helpers";
@@ -155,5 +155,20 @@ describe("draft pool and lock", () => {
     expect(isDraftLocked(r, Date.parse("2027-03-12T15:29:59Z"))).toBe(false);
     expect(isDraftLocked(r, Date.parse("2027-03-12T15:30:00Z"))).toBe(true);
     expect(isDraftLocked({ ...r, draftUnlocked: true }, Date.parse("2027-03-13T00:00:00Z"))).toBe(false);
+  });
+});
+
+describe("starting a draft", () => {
+  const before = Date.parse("2027-03-01T00:00:00Z");
+  const at = { draftLockAt: "2027-03-12T15:30:00Z", status: "scheduled" as const };
+  const r1 = race("r1", 1, at), r2 = race("r2", 2, at);
+  it("allows only the next race, once, before the lock", () => {
+    expect(startBlockedReason(r1, [r1, r2], before)).toBeNull();
+    expect(startBlockedReason(r2, [r1, r2], before)).toContain("once r1 is finished".replace("r1", r1.name));
+    expect(startBlockedReason(r2, [{ ...r1, status: "complete" }, r2], before)).toBeNull();
+    expect(startBlockedReason(r2, [{ ...r1, status: "cancelled" }, r2], before)).toBeNull();
+    expect(startBlockedReason({ ...r1, draftStartedAt: "2027-03-01T00:00:00Z" }, [r1], before)).toContain("already started");
+    expect(startBlockedReason(r1, [r1], Date.parse("2027-03-13T00:00:00Z"))).toContain("locked");
+    expect(startBlockedReason({ ...r1, status: "complete" }, [r1], before)).toContain("complete");
   });
 });

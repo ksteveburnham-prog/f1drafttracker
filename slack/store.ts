@@ -22,6 +22,7 @@ export interface Store {
   messages(): Promise<StoredMessage[]>;
   saveMessage(m: StoredMessage): Promise<void>;
   forgetMessages(channel: string): Promise<void>;
+  startDraft(raceId: Id): Promise<void>;
   addAnnouncement(raceId: Id, playerId: Id, constructorId: Id): Promise<void>;
   fixOrder(raceId: Id, order: DraftOrder): Promise<void>;
   addPick(raceId: Id, playerId: Id, driverId: Id, pickNo: number): Promise<void>;
@@ -89,6 +90,9 @@ export class SupabaseStore implements Store {
     check((await this.service.from("slack_messages").delete().eq("channel", channel).neq("key", "board")).error);
   }
 
+  async startDraft(raceId: Id) {
+    check((await this.anon.from("races").update({ draft_started_at: new Date().toISOString() }).eq("id", raceId).is("draft_started_at", null)).error);
+  }
   async addAnnouncement(raceId: Id, playerId: Id, constructorId: Id) {
     check((await this.anon.from("active_constructor_declarations").insert({ race_id: raceId, player_id: playerId, constructor_id: constructorId })).error);
   }

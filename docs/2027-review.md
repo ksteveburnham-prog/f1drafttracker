@@ -36,7 +36,7 @@ Then open http://localhost:5173. The icon sheet is at http://localhost:5173/icon
 | `npm run seed:demo` | Load the demo season (wipes any previous demo state first) |
 | `npm run seed:clean` | Remove the demo state and keep the base seed, ready for a real season |
 | `npm run slack` | Start the Slack draft bot (one-time setup in `docs/slack-draft.md`) |
-| `npm test` | Run the 113 Vitest tests (rules, money, OpenF1 parser, seed checks, Slack bot) |
+| `npm test` | Run the 117 Vitest tests (rules, money, OpenF1 parser, seed checks, Slack bot) |
 | `npm run typecheck` | TypeScript check |
 
 **Safety guard:** the app refuses to start unless Supabase is on localhost (see `00-localhost-guard.jpg`). Vite also loads `.env`, which still holds the 2026 keys. Without `.env.local` the app would otherwise point at the live 2026 database; instead it stops with "Refusing to start", and no request goes out. The seed scripts have the same check.
@@ -182,6 +182,10 @@ At Steve's request, the **Constructors** and **Settings** tabs are hidden from t
 **Organiser view:** to reach them, open the app with `?organiser` on the address (locally http://localhost:5173/?organiser). That device then shows all six tabs, with an **Organiser · exit** chip in the header. The setting survives reloads; click the chip, or open `?organiser=off`, to hide them again. The flag is cleared from the address bar straight away so the link isn't passed on by accident.
 
 This hides the tabs; it isn't a password. Anyone who knows the link can open organiser view. That's fine for the local prototype, and it belongs with open question 1 (access) before hosting.
+
+## Commissioner start (2026-12-11)
+
+Each race's draft is closed until Steve starts it, with **Start draft** on the Draft tab (visible to everyone, works only for Steve) or `/draft start` in Slack. The rule is in `docs/2027-decisions.md`. Checked: the local database refuses an announcement and a pick on an unstarted race, and the button as Trevor (greyed out) and as Steve (starts it). `/draft start` has only been run in unit tests.
 
 ## Slack draft bot (2026-12-11)
 

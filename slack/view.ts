@@ -24,8 +24,8 @@ export interface League {
   settings: Settings;
 }
 
-/** announcing → drafting → complete, or locked / cancelled along the way. */
-export type Stage = "announcing" | "drafting" | "complete" | "locked" | "cancelled";
+/** not-started → announcing → drafting → complete, or locked / cancelled along the way. */
+export type Stage = "not-started" | "announcing" | "drafting" | "complete" | "locked" | "cancelled";
 
 export interface SlotView extends SnakeSlot { driver: Driver | null; boosted: boolean }
 
@@ -64,6 +64,7 @@ export function draftView(league: League, raceId: Id, now: number): DraftView | 
   const stage: Stage = race.status === "cancelled" ? "cancelled"
     : full ? "complete"
     : race.status === "complete" || isDraftLocked(race, now) ? "locked"
+    : !race.draftStartedAt ? "not-started"
     : open ? "drafting" : "announcing";
   return {
     race, stage, players, order, orderFixed: !!stored, slots, boostPct: league.settings.boostPct, league,

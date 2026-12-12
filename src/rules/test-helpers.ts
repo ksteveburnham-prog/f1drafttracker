@@ -17,7 +17,7 @@ export function driver(id: string, constructorId: string | null, extra: Partial<
 export function race(id: string, round: number, extra: Partial<Race> = {}): Race {
   return {
     id, round, name: id, countryCode: "GB", raceAt: "2027-07-04T14:00:00Z", draftLockAt: "2027-07-02T15:30:00Z",
-    hasSprint: false, status: "complete", draftUnlocked: false, ...extra,
+    hasSprint: false, status: "complete", draftUnlocked: false, draftStartedAt: null, ...extra,
   };
 }
 

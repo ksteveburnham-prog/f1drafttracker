@@ -32,6 +32,7 @@ function lockLine(view: DraftView): string {
 }
 
 const nameOf = (view: DraftView, id: Id) => esc(view.players.find(p => p.id === id)?.name ?? "?");
+export const commissionerName = (view: DraftView) => esc(view.league.players.find(p => p.isCommissioner)?.name ?? "The commissioner");
 const boostNote = (s: SlotView) => (s.boosted ? " · _boosted_" : "");
 const pickLine = (view: DraftView, s: SlotView, right: string) => `\`${String(s.pickNo).padStart(2)}\`  *${nameOf(view, s.playerId)}*  ${right}`;
 
@@ -49,6 +50,10 @@ export function boardCard(view: DraftView, mentions: Mentions): Message {
     return { text: `${raceTitle(view.race)} is cancelled, so there's no draft.`, blocks: [...blocks, section("This race is cancelled, so there's no draft.")] };
   }
   blocks.push(context([reason, lockLine(view)].filter(Boolean).join(" · ")));
+
+  if (view.stage === "not-started") {
+    return { text: `${title}: not started`, blocks: [...blocks, section(`Not started yet. ${commissionerName(view)} starts it with \`/draft start\` or on the website.`)] };
+  }
 
   const waiting = view.players.filter(p => !p.active);
   if (waiting.length) {
@@ -184,6 +189,7 @@ export const pickOnHold = (slot: SlotView): Message =>
 
 export const closedAnnounce = (view: DraftView): Message => simple(view.stage === "cancelled"
   ? `*${esc(view.race.name)}* is cancelled, so there's nothing to announce.`
+  : view.stage === "not-started" ? `The *${esc(view.race.name)}* draft hasn't started, so there's nothing to announce yet.`
   : `The *${esc(view.race.name)}* draft locked before you announced.`);
 
 export const closedPick = (view: DraftView, slot: SlotView): Message => simple(view.stage === "cancelled"
@@ -223,7 +229,8 @@ export function joinPrompt(free: { id: Id; name: string }[]): Message {
 }
 
 export const HELP = [
-  "`/draft` posts the next race's draft board in this channel, or moves it to the bottom if it's already up.",
+  "`/draft start` starts the next race's draft and posts its board here. Commissioner only.",
+  "`/draft` moves the board to the bottom of this channel, once the draft has started.",
   "`/draft join` links your Slack account to a player, so you get your turns as private messages.",
   "`/draft leave` removes that link.",
   "Undoing a pick is done on the website.",

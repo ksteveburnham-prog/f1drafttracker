@@ -38,11 +38,20 @@ Recorded 2026-12-11. These settle the open points in `docs/2027-build-brief.md`.
 
 Steve approved the mockup: a channel card everyone sees, and a private message with a driver list for whoever is on the clock. Defaults I chose while building it, open to change:
 
-- The board goes up when someone types `/draft`. Nothing is posted on a schedule, and there are no reminders.
+- Nothing is posted on a schedule, and there are no reminders.
 - Each player links their own Slack account once with `/draft join`.
 - An announcement or pick made in Slack is final there; undo stays on the website.
 - Slack and the website can be mixed freely within one draft.
 - The bot only records clicks. A missed lock still scores 0.
+
+## Starting a draft (2026-12-11)
+
+Steve's rule: each race stays closed until the commissioner starts it, with `/draft start` in Slack or a **Start draft** button on the website that everyone can see.
+
+- Steve is the commissioner (`players.is_commissioner`). Others see the button greyed out.
+- Before the start, the database refuses announcements and picks. Starting opens announcements; picks still open once all three are in.
+- The qualifying lock (decision 4) still ends the draft.
+- Default I chose: only the next race can be started, because its pick order comes from the last result.
 
 ## Calendar
 

@@ -16,7 +16,7 @@ export async function cleanDemo(db: SupabaseClient) {
   must(await db.from("constructor_standings").delete().neq("constructor_id", ALL), "clear standings");
   must(await db.from("settings").delete().eq("key", "karting_choice"), "clear karting choice");
   must(await db.from("races").update({
-    status: "scheduled", draft_unlocked: false, replay_meeting_key: null, openf1_meeting_key: null,
+    status: "scheduled", draft_unlocked: false, draft_started_at: null, replay_meeting_key: null, openf1_meeting_key: null,
     results_source: null, results_updated_at: null,
   }).neq("id", ALL), "reset races");
 }

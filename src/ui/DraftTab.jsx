@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  computeDraftOrder, declarationOptions, draftBoardStatus, draftPool, effectiveConstructor, isDraftLocked, snakeOrder, usesLeft,
+  computeDraftOrder, declarationOptions, draftBoardStatus, draftPool, effectiveConstructor, isDraftLocked, snakeOrder, startBlockedReason, usesLeft,
   DRIVER_DRAFT_ROUNDS,
 } from "../rules";
 import { Check, DrsFlap, Padlock, PoleSlot, SteeringWheel } from "../icons";
-import { announce, fixDraftOrder, makePick, undoPick } from "../lib/actions";
+import { announce, fixDraftOrder, makePick, startDraft, undoPick } from "../lib/actions";
 import { DriverMarks, RacePicker, TeamName } from "./bits";
 import {
   Button, C, FONT, PlayerChip, SectionTitle, TeamDot, Tip, Toast, anim, card, fmtDuration, fmtUtc, inputStyle, seatStyle,
@@ -29,6 +29,8 @@ export default function DraftTab() {
   const setupDone = data.ownership.length === 6 && data.karting.length === 3 && data.kartingChoice;
   const status = race ? draftBoardStatus(race.id, playerIds, data.declarations) : { open: false, waitingFor: [] };
   const locked = race ? isDraftLocked(race, now) : false;
+  const started = !!race?.draftStartedAt;
+  const commissioner = data.players.find(p => p.isCommissioner);
   const racePicks = useMemo(() => data.picks.filter(p => p.raceId === selRace).sort((a, b) => a.pickNo - b.pickNo), [data.picks, selRace]);
   const stored = data.draftOrders.get(selRace);
   const provisional = race && !stored ? computeDraftOrder(race, data.races, derived.season.outcomeByRace, data.karting, data.kartingChoice) : null;
@@ -38,6 +40,11 @@ export default function DraftTab() {
   const pool = race ? draftPool(race.id, data.drivers, data.overrides, data.picks) : [];
   const active = pid => data.declarations.find(d => d.raceId === selRace && d.playerId === pid)?.constructorId ?? null;
   const visibleRaces = data.races.filter(r => r.status !== "cancelled");
+
+  const doStart = () => {
+    if (!window.confirm(`Start the ${race.name} draft? All three players can then announce.`)) return;
+    run(() => startDraft(race.id), `The ${race.name} draft has started.`);
+  };
 
   const doAnnounce = (player, constructorId) => {
     if (!confirmActingFor(me, player, "announcing")) return;
@@ -75,9 +82,13 @@ export default function DraftTab() {
         </div>
       )}
 
+      {setupDone && !started && race.status === "scheduled" && (
+        <StartCard race={race} commissioner={commissioner} mine={me === commissioner?.id} blocked={startBlockedReason(race, data.races, now)} busy={busy} onStart={doStart} />
+      )}
+
       {/* Active constructor announcements */}
       <div style={{ ...card, display: "flex", flexDirection: "column", gap: 14, animation: anim("up", 60) }}>
-        <SectionTitle right={<span style={{ fontSize: 12, color: C.textFaint }}>{status.open ? "All announced" : `Waiting for ${status.waitingFor.map(id => lk.player.get(id)?.name).join(", ")}`}</span>}>
+        <SectionTitle right={<span style={{ fontSize: 12, color: C.textFaint }}>{status.open ? "All announced" : !started ? "Not started" : `Waiting for ${status.waitingFor.map(id => lk.player.get(id)?.name).join(", ")}`}</span>}>
           Active constructors — {race.name}
         </SectionTitle>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -86,7 +97,7 @@ export default function DraftTab() {
             const owned = lk.owned(p.id);
             const opts = declarationOptions(p.id, race.id, owned, data.declarations, data.races);
             const left = usesLeft(p.id, owned, data.declarations, data.races);
-            const canAnnounce = !declared && !status.open && (!locked || race.draftUnlocked) && owned.length === 2;
+            const canAnnounce = started && !declared && !status.open && (!locked || race.draftUnlocked) && owned.length === 2;
             return (
               <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "10px 12px", background: seatStyle(p).row, borderLeft: `3px solid ${seatStyle(p).color}`, borderRadius: 8 }}>
                 <PlayerChip player={p} style={{ minWidth: 86, textAlign: "center" }} />
@@ -115,7 +126,7 @@ export default function DraftTab() {
             );
           })}
         </div>
-        <Tip>Each player announces before the draft opens and everyone sees it. Each constructor can be active for {Math.ceil(data.races.filter(r => r.status !== "cancelled").length / 2)} races; once one is used up the other is the only option, but it still has to be announced. Announcements freeze when the board opens.</Tip>
+        <Tip>{commissioner?.name ?? "The commissioner"} starts each draft. Each player then announces before the board opens and everyone sees it. Each constructor can be active for {Math.ceil(data.races.filter(r => r.status !== "cancelled").length / 2)} races; once one is used up the other is the only option, but it still has to be announced. Announcements freeze when the board opens.</Tip>
       </div>
 
       {/* Draft board */}
@@ -124,7 +135,7 @@ export default function DraftTab() {
           <Padlock size={26} style={{ color: C.textMuted }} />
           <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
             <span style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 15, color: C.textPrimary }}>DRAFT BOARD CLOSED</span>
-            <span style={{ fontSize: 13, color: C.textMuted }}>It opens when {status.waitingFor.map(id => lk.player.get(id)?.name).join(" and ")} {status.waitingFor.length === 1 ? "announces" : "announce"} an active constructor. The app never picks for anyone.</span>
+            <span style={{ fontSize: 13, color: C.textMuted }}>{!started && `${commissioner?.name ?? "The commissioner"} has to start the draft first. `}It opens when {status.waitingFor.map(id => lk.player.get(id)?.name).join(" and ")} {status.waitingFor.length === 1 ? "announces" : "announce"} an active constructor. The app never picks for anyone.</span>
           </div>
         </div>
       ) : (
@@ -209,6 +220,23 @@ export default function DraftTab() {
           <Tip>Picks go in one at a time in snake order (1-2-3, 3-2-1…). Anyone can enter a pick, but entering one for someone else asks first. Any driver can be drafted, including your opponents' constructors' drivers.</Tip>
         </>
       )}
+    </div>
+  );
+}
+
+/** Everyone sees the button; it only works for the commissioner. */
+function StartCard({ race, commissioner, mine, blocked, busy, onStart }) {
+  const name = commissioner?.name ?? "the commissioner";
+  return (
+    <div style={{ ...card, display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", animation: anim("up", 40) }}>
+      <SteeringWheel size={26} style={{ color: C.red }} />
+      <div style={{ display: "flex", flexDirection: "column", gap: 3, flex: 1, minWidth: 200 }}>
+        <span style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 15, color: C.textPrimary }}>DRAFT NOT STARTED</span>
+        <span style={{ fontSize: 13, color: C.textMuted }}>
+          {blocked ?? (mine ? `You're the commissioner. Start the ${race.name} draft to open announcements.` : `Only ${name} can start the ${race.name} draft.`)}
+        </span>
+      </div>
+      <Button kind="primary" disabled={!mine || !!blocked || busy} onClick={onStart} title={mine ? undefined : `Only ${name} can start the draft`}>Start draft</Button>
     </div>
   );
 }

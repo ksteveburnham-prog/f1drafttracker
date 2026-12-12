@@ -17,6 +17,7 @@ export interface Player {
   id: Id;
   name: string;
   seat: number; // 0..2, fixes each player's colour
+  isCommissioner?: boolean; // the one player who can start a draft
 }
 
 export interface Constructor {
@@ -45,6 +46,7 @@ export interface Race {
   hasSprint: boolean;
   status: RaceStatus;
   draftUnlocked: boolean;
+  draftStartedAt: string | null; // set when the commissioner starts the draft
 }
 
 /** Per-race exception for one driver (2026 pattern, extended for 2027).

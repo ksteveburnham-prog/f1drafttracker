@@ -5,8 +5,8 @@
 -- separate: `npm run seed:demo` / `npm run seed:clean`.
 -- ============================================================
 
-insert into players (name, seat) values
-  ('Steve', 0), ('Trevor', 1), ('Christine', 2);
+insert into players (name, seat, is_commissioner) values
+  ('Steve', 0, true), ('Trevor', 1, false), ('Christine', 2, false);
 
 -- Team colours carried over from the 2026 app (no logos: trademarks).
 insert into constructors (name, color) values

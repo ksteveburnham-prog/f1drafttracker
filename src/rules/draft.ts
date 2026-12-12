@@ -157,3 +157,13 @@ export function draftPool(raceId: Id, drivers: readonly Driver[], overrides: rea
 export function isDraftLocked(race: Race, now: number = Date.now()): boolean {
   return !race.draftUnlocked && now >= Date.parse(race.draftLockAt);
 }
+
+/** Why the commissioner can't start this race's draft, or null if they can.
+ * Only the next race can start: its pick order comes from the last result. */
+export function startBlockedReason(race: Race, races: readonly Race[], now: number = Date.now()): string | null {
+  if (race.draftStartedAt) return `The ${race.name} draft has already started.`;
+  if (race.status !== "scheduled") return `${race.name} is ${race.status}.`;
+  if (isDraftLocked(race, now)) return `The ${race.name} draft is locked.`;
+  const earlier = [...races].filter(r => r.status === "scheduled" && r.round < race.round).sort((a, b) => a.round - b.round)[0];
+  return earlier ? `${race.name} can start once ${earlier.name} is finished, because its pick order comes from the last result.` : null;
+}

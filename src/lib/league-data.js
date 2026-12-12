@@ -16,7 +16,7 @@ export const TABLES = [
 const num = v => (v == null ? null : Number(v));
 
 export function mapRows(raw) {
-  const players = (raw.players ?? []).map(p => ({ id: p.id, name: p.name, seat: p.seat })).sort((a, b) => a.seat - b.seat);
+  const players = (raw.players ?? []).map(p => ({ id: p.id, name: p.name, seat: p.seat, isCommissioner: !!p.is_commissioner })).sort((a, b) => a.seat - b.seat);
   const constructors = (raw.constructors ?? []).map(c => ({ id: c.id, name: c.name, color: c.color })).sort((a, b) => a.name.localeCompare(b.name));
   const drivers = (raw.drivers ?? []).map(d => ({
     id: d.id, name: d.name, constructorId: d.constructor_id, number: d.number, active: d.active,
@@ -24,7 +24,7 @@ export function mapRows(raw) {
   })).sort((a, b) => a.name.localeCompare(b.name));
   const races = (raw.races ?? []).map(r => ({
     id: r.id, round: r.round, name: r.name, countryCode: r.country_code, raceAt: r.race_at, draftLockAt: r.draft_lock_at,
-    hasSprint: r.has_sprint, status: r.status, draftUnlocked: r.draft_unlocked, openf1MeetingKey: r.openf1_meeting_key,
+    hasSprint: r.has_sprint, status: r.status, draftUnlocked: r.draft_unlocked, draftStartedAt: r.draft_started_at ?? null, openf1MeetingKey: r.openf1_meeting_key,
     replayMeetingKey: r.replay_meeting_key, resultsSource: r.results_source, resultsUpdatedAt: r.results_updated_at,
   })).sort((a, b) => a.round - b.round);
   const overrides = (raw.race_driver_overrides ?? []).map(o => ({

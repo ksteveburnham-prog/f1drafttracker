@@ -44,7 +44,8 @@ export function createSlackApp(store: Store, { botToken, appToken, slackApiUrl }
     const user = command.user_id;
     await reply(respond, async () => {
       switch (command.text.trim().toLowerCase()) {
-        case "": case "start": return bot.start(command.channel_id);
+        case "": return bot.showBoard(command.channel_id);
+        case "start": return bot.start(user, command.channel_id);
         case "join": return bot.joinPrompt(user);
         case "leave": return bot.leave(user);
         default: return HELP;

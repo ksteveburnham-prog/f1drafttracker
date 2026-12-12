@@ -22,7 +22,7 @@ const joinAll = async () => { for (const p of Object.keys(U)) await bot.join(U[p
 const board = () => slack.last(CHANNEL);
 async function openBoard() {
   await joinAll();
-  await bot.start(CHANNEL);
+  await bot.start(U.steve, CHANNEL);
   expect(await bot.announce(U.steve, "r1", "haas")).toBeNull();
   expect(await bot.announce(U.trevor, "r1", "mclaren")).toBeNull();
   expect(await bot.announce(U.christine, "r1", "ferrari")).toBeNull();
@@ -40,7 +40,7 @@ describe("a whole draft in Slack", () => {
   it("runs from announcements to pick 21, messaging only the player whose turn it is", async () => {
     await joinAll();
     expect(slack.log).toHaveLength(0); // nothing goes out until someone posts the board
-    await bot.start(CHANNEL);
+    await bot.start(U.steve, CHANNEL);
     expect(read(board())).toContain("Waiting for <@U-steve>, <@U-trevor> and <@U-christine>");
     for (const p of ORDER) expect(read(slack.last(dm(p)))).toContain("Announce your active constructor");
     await bot.announce(U.steve, "r1", "haas");
@@ -73,6 +73,46 @@ describe("a whole draft in Slack", () => {
     await pickNext();
     await pickNext();
     expect(read(slack.all(dm("trevor"))[1])).toContain("You pick again straight away: pick 4.");
+  });
+});
+
+describe("starting a draft", () => {
+  it("only starts for the commissioner, and nothing happens before that", async () => {
+    await joinAll();
+    expect(await bot.start(U.trevor, CHANNEL)).toBe("Only Steve can start the draft.");
+    expect(await bot.start("U-stranger", CHANNEL)).toContain("Only Steve");
+    expect(await bot.showBoard(CHANNEL)).toContain("hasn't started");
+    expect(await bot.announce(U.trevor, "r1", "mclaren")).toContain("hasn't started yet");
+    await bot.sync();
+    expect(slack.log).toHaveLength(0);
+    expect(store.raw.active_constructor_declarations).toHaveLength(0);
+    expect(await bot.start(U.steve, CHANNEL)).toContain("Started the Bahrain draft");
+    expect(store.race("r1").draft_started_at).toBeTruthy();
+    expect(await bot.start(U.steve, CHANNEL)).toContain("already started");
+    expect(slack.all(CHANNEL)).toHaveLength(1);
+  });
+
+  it("doesn't start when the board can't be posted, or after the lock", async () => {
+    await joinAll();
+    const post = slack.post.bind(slack);
+    slack.post = async () => { throw slackError("not_in_channel"); };
+    expect(await bot.start(U.steve, CHANNEL)).toContain("/invite");
+    expect(store.race("r1").draft_started_at).toBeNull();
+    slack.post = post;
+    store.now = LOCK;
+    expect(await bot.start(U.steve, CHANNEL)).toBe("The Bahrain draft is locked.");
+  });
+
+  it("posts the board in the last channel when the website starts the next race", async () => {
+    await openBoard();
+    store.race("r1").status = "complete";
+    await bot.sync();
+    expect(slack.all(CHANNEL)).toHaveLength(1);
+    await store.startDraft("r2");
+    await bot.sync();
+    expect(slack.all(CHANNEL)).toHaveLength(2);
+    expect(read(board())).toContain("Race 2, round 2");
+    expect(read(slack.last(dm("trevor")))).toContain("Announce your active constructor for *Race 2");
   });
 });
 
@@ -146,7 +186,7 @@ describe("refusals", () => {
 
   it("only lets players announce constructors they own, once, within the cap", async () => {
     await joinAll();
-    await bot.start(CHANNEL);
+    await bot.start(U.steve, CHANNEL);
     expect(await bot.announce(U.steve, "r1", "ferrari")).toBe("That isn't one of your constructors.");
     for (const r of ["r2", "r3"]) store.raw.active_constructor_declarations.push({ race_id: r, player_id: "steve", constructor_id: "haas" });
     await bot.sync();
@@ -158,9 +198,9 @@ describe("refusals", () => {
 
   it("won't start before the season is set up, or after the last race", async () => {
     store.raw.karting_results = [];
-    expect(await bot.start(CHANNEL)).toContain("Season setup isn't finished");
+    expect(await bot.start(U.steve, CHANNEL)).toContain("Season setup isn't finished");
     for (const r of store.raw.races) r.status = "complete";
-    expect(await bot.start(CHANNEL)).toContain("no races left");
+    expect(await bot.start(U.steve, CHANNEL)).toContain("no races left");
     expect(slack.log).toHaveLength(0);
   });
 });
@@ -202,7 +242,7 @@ describe("keeping up with the website and the clock", () => {
 
   it("closes announcements at the lock and when the race is cancelled", async () => {
     await joinAll();
-    await bot.start(CHANNEL);
+    await bot.start(U.steve, CHANNEL);
     store.now = LOCK;
     await bot.sync();
     expect(read(slack.last(dm("steve")))).toContain("locked before you announced");
@@ -225,7 +265,7 @@ describe("keeping up with the website and the clock", () => {
 describe("joining, leaving and moving the board", () => {
   it("messages a player who joins mid-draft, and hands over cleanly when someone leaves", async () => {
     await bot.join(U.steve, "steve");
-    await bot.start(CHANNEL);
+    await bot.start(U.steve, CHANNEL);
     expect(read(board())).toContain("Trevor and Christine haven't joined in Slack");
     expect(await bot.join("U-other", "steve")).toContain("didn't work");
     expect(await bot.join(U.steve, "trevor")).toContain("didn't work");
@@ -248,7 +288,7 @@ describe("joining, leaving and moving the board", () => {
 
   it("moves the board instead of keeping two", async () => {
     await openBoard();
-    await bot.start("C2");
+    await bot.showBoard("C2");
     expect(read(board())).toContain("moved to a newer message");
     await pickNext("norris");
     expect(read(slack.last("C2"))).toContain("Norris");
@@ -276,7 +316,7 @@ describe("when Slack misbehaves", () => {
     await bot.sync();
     expect(read(slack.last(dm("christine")))).toContain("score +20%");
     slack.post = async () => { throw slackError("not_in_channel"); };
-    expect(await bot.start(CHANNEL)).toContain("/invite");
+    expect(await bot.showBoard(CHANNEL)).toContain("/invite");
   });
 });
 
