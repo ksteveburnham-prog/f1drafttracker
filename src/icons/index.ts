@@ -18,7 +18,7 @@ export { default as PoleSlot } from "./PoleSlot";
 export { default as WheelGun } from "./WheelGun";
 export { default as YellowFlag } from "./YellowFlag";
 export { default as GreenFlag } from "./GreenFlag";
-export { default as DrsFlap } from "./DrsFlap";
+export { default as Boost } from "./Boost";
 export { default as GridSlotOne } from "./GridSlotOne";
 export { default as Stopwatch } from "./Stopwatch";
 export { default as Speedometer } from "./Speedometer";

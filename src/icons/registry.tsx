@@ -7,7 +7,7 @@ import Coins from "./Coins";
 import CombinedBars from "./CombinedBars";
 import ConstructorsCup from "./ConstructorsCup";
 import CountryFlag from "./CountryFlag";
-import DrsFlap from "./DrsFlap";
+import Boost from "./Boost";
 import FormGauge from "./FormGauge";
 import GarageDoor from "./GarageDoor";
 import GreenFlag from "./GreenFlag";
@@ -69,7 +69,7 @@ export const ICON_REGISTRY: IconEntry[] = [
   { name: "WheelGun", replaces: "refresh emoji", where: "Refresh / auto-fetch", rule: "Fetch and refresh buttons", render: s => <WheelGun size={s} title="Fetch results" /> },
   { name: "YellowFlag", replaces: "warning emoji", where: "Error", rule: "Message banners", color: ACCENT.yellow, render: s => <YellowFlag size={s} title="Something went wrong" /> },
   { name: "GreenFlag", replaces: "none (tick emoji in toasts)", where: "Success", rule: "Message banners", color: ACCENT.green, render: s => <GreenFlag size={s} title="Saved" /> },
-  { name: "DrsFlap", replaces: "\"+15%\" with trophy emoji, gold star", where: "Active-constructor boost", rule: "On boosted drivers and the active-constructor selector", color: "rgb(255,209,0)", render: s => <DrsFlap size={s} title="DRS open — active constructor boost" /> },
+  { name: "Boost", replaces: "\"+15%\" with trophy emoji, gold star", where: "Active-constructor boost", rule: "On boosted drivers and the active-constructor selector", color: "rgb(255,209,0)", render: s => <Boost size={s} title="DRS open — active constructor boost" /> },
   { name: "GridSlotOne", replaces: "text chip", where: "Pole bonus", rule: "Breakdown chips", render: s => <GridSlotOne size={s} title="Pole" /> },
   { name: "Stopwatch", replaces: "text chip", where: "Fastest lap", rule: "Breakdown chips (purple hand)", render: s => <Stopwatch size={s} title="Fastest lap" /> },
   { name: "Speedometer", replaces: "new", where: "Top speed", rule: "Breakdown chips", render: s => <Speedometer size={s} title="Top speed" /> },

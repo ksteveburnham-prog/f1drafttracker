@@ -28,7 +28,7 @@ Every emoji from the 2026 app is gone. The icons are custom inline SVG React com
 | Picks first | target emoji | Pole grid slot (`PoleSlot`) | Draft board header, constructor draft |
 | Refresh / auto-fetch | refresh emoji | Wheel gun (`WheelGun`) | Fetch and replay buttons |
 | Error / success | warning emoji / none | Yellow flag / green flag (`YellowFlag`, `GreenFlag`) | Message banners |
-| Active constructor boost | "+15%" with trophy emoji, gold star | DRS flap open (`DrsFlap`) | On boosted drivers and the active-constructor selector |
+| Active constructor boost | "+15%" with trophy emoji, gold star | Two upward chevrons (`Boost`; was a DRS flap, changed at Steve's request) | On boosted drivers and the active-constructor selector |
 | Pole bonus | text chip | Grid slot with "1" (`GridSlotOne`) | Breakdown chips |
 | Fastest lap | text chip | Stopwatch, purple hand (`Stopwatch`) | Breakdown chips |
 | Top speed (new) | none | Speedometer at the redline (`Speedometer`) | Breakdown chips |

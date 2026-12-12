@@ -68,7 +68,7 @@ Then open http://localhost:5173. The icon sheet is at http://localhost:5173/icon
 ![Breakdown](review-shots/02-breakdown-yuki-sub.jpg)
 
 ### Points breakdown
-- **Per driver:** finishing points (boosted ones carry the DRS flap and show the raw-to-boosted change in a tooltip), a chip for each bonus, and the Stroll shield or Yuki ×2 where they apply.
+- **Per driver:** finishing points (boosted ones carry the boost chevrons and show the raw-to-boosted change in a tooltip), a chip for each bonus, and the Stroll shield or Yuki ×2 where they apply.
 - **Substitutes:** shown as "Yuki Tsunoda *for Lance Stroll*".
 - **Also shown:** the Best Value Pick (kept from 2026) and the race-win line.
 
@@ -85,7 +85,7 @@ Then open http://localhost:5173. The icon sheet is at http://localhost:5173/icon
 ### Draft board
 - **Order:** 21 picks in snake order (seat table as in brief §4.4). The reason is shown, for example "Trevor picks first: lowest score at Japan".
 - **One pick at a time:** picks are locked in individually, live, with undo for the last pick.
-- **Marks:** the DRS flap marks a car from the picker's active constructor.
+- **Marks:** the boost chevrons mark a car from the picker's active constructor.
 - **Lock:** at `draft_lock_at` the board locks, and missing picks show "Missed — scores 0". Settings can unlock a race.
 
 ![Results](review-shots/05-results-entry.jpg)

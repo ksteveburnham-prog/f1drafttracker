@@ -1,5 +1,5 @@
 // Small league-aware pieces reused across tabs.
-import { CountryFlag, DrsFlap, FormGauge, StrollShield, TimesTwo } from "../icons";
+import { CountryFlag, Boost, FormGauge, StrollShield, TimesTwo } from "../icons";
 import { C, FONT, TeamDot, anim } from "./kit";
 import { useLeague } from "./league";
 import { SprintBadge } from "./Shell";
@@ -28,7 +28,7 @@ export function TeamName({ constructorId, form = true, size = 12 }) {
   );
 }
 
-/** Rule markers on a driver: Stroll shield, Yuki ×2, DRS boost. */
+/** Rule markers on a driver: Stroll shield, Yuki ×2, active-constructor boost. */
 export function DriverMarks({ driverId, raceId, boosted, size = 15 }) {
   const { lk, data } = useLeague();
   const d = lk.driver.get(driverId);
@@ -37,7 +37,7 @@ export function DriverMarks({ driverId, raceId, boosted, size = 15 }) {
     <>
       {d?.scoringRule === "stroll" && <StrollShield size={size} title="Stroll rule: flat 6 if he finishes, −3 if not; never boosted" style={{ color: C.textMuted }} />}
       {d?.scoringRule === "double_sub" && subbing && <TimesTwo size={size + 2} title="Yuki is subbing: his score is doubled" style={{ color: C.gold }} />}
-      {boosted && <DrsFlap size={size} title="DRS open — active constructor boost" style={{ color: C.gold }} />}
+      {boosted && <Boost size={size} title="Active constructor boost" style={{ color: C.gold }} />}
     </>
   );
 }

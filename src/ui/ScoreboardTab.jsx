@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { bestValuePick } from "../rules";
 import {
-  Close, CountryFlag, DrsFlap, GridSlotOne, HelmetVisorDown, OvertakeArrows, Podium, RaceWinCoin, Speedometer,
+  Close, CountryFlag, Boost, GridSlotOne, HelmetVisorDown, OvertakeArrows, Podium, RaceWinCoin, Speedometer,
   SprintPole, SprintWin, Stopwatch, StrollShield, TelemetryTrace, TimesTwo, ValueTag, WheelToWheel,
 } from "../icons";
 import { Form, TeamName } from "./bits";
@@ -172,7 +172,7 @@ function FinishChip({ d }) {
   return (
     <span style={chip(d.boosted ? "rgba(255,209,0,.12)" : "rgb(38,38,43)", d.boosted ? C.gold : C.textSecondary)}
       title={d.boosted ? `${d.basePoints} boosted to ${d.finishScore}` : undefined}>
-      {d.boosted && <DrsFlap size={13} />}{label} → {d.finishScore}
+      {d.boosted && <Boost size={13} />}{label} → {d.finishScore}
     </span>
   );
 }
@@ -219,7 +219,7 @@ export function BreakdownModal({ raceId, onClose }) {
                 </span>
                 {s.activeConstructorId && (
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, color: C.gold }}>
-                    <DrsFlap size={15} title="Active constructor" />{lk.team.get(s.activeConstructorId)?.name} active
+                    <Boost size={15} title="Active constructor" />{lk.team.get(s.activeConstructorId)?.name} active
                   </span>
                 )}
                 <span style={{ fontFamily: FONT.display, fontWeight: 800, fontSize: 20, color: C.red }}>{s.total} pts</span>

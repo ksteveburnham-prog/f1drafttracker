@@ -3,7 +3,7 @@ import {
   computeDraftOrder, declarationOptions, draftBoardStatus, draftPool, effectiveConstructor, isDraftLocked, snakeOrder, startBlockedReason, usesLeft,
   DRIVER_DRAFT_ROUNDS,
 } from "../rules";
-import { Check, DrsFlap, Padlock, PoleSlot, SteeringWheel } from "../icons";
+import { Check, Boost, Padlock, PoleSlot, SteeringWheel } from "../icons";
 import { announce, fixDraftOrder, makePick, startDraft, undoPick } from "../lib/actions";
 import { DriverMarks, RacePicker, TeamName } from "./bits";
 import {
@@ -103,7 +103,7 @@ export default function DraftTab() {
                 <PlayerChip player={p} style={{ minWidth: 86, textAlign: "center" }} />
                 <span style={{ minWidth: 170, display: "inline-flex", alignItems: "center", gap: 7, fontSize: 13 }}>
                   {declared
-                    ? <><Check size={15} style={{ color: C.greenLight }} /><DrsFlap size={15} style={{ color: C.gold }} title="Active constructor" /><b style={{ color: C.textPrimary }}>{lk.team.get(declared)?.name}</b></>
+                    ? <><Check size={15} style={{ color: C.greenLight }} /><Boost size={15} style={{ color: C.gold }} title="Active constructor" /><b style={{ color: C.textPrimary }}>{lk.team.get(declared)?.name}</b></>
                     : <span style={{ color: C.orangeLight }}>Not announced yet</span>}
                 </span>
                 <span style={{ fontSize: 12, color: C.textFaint, flex: 1, minWidth: 160 }}>
@@ -214,7 +214,7 @@ export default function DraftTab() {
             <Button kind="ghost" disabled={!racePicks.length || locked || busy} onClick={doUndo}>Undo last pick</Button>
             <span style={{ display: "flex", alignItems: "center", gap: 16, marginLeft: "auto", fontSize: 12, color: C.textFaint, flexWrap: "wrap" }}>
               {data.players.map(p => <span key={p.id} style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: "50%", background: seatStyle(p).color }} />{p.name}</span>)}
-              <span style={{ display: "flex", alignItems: "center", gap: 6 }}><DrsFlap size={15} style={{ color: C.gold }} /> car from the picker's active constructor (+{data.settings.boostPct}%)</span>
+              <span style={{ display: "flex", alignItems: "center", gap: 6 }}><Boost size={15} style={{ color: C.gold }} /> car from the picker's active constructor (+{data.settings.boostPct}%)</span>
             </span>
           </div>
           <Tip>Picks go in one at a time in snake order (1-2-3, 3-2-1…). Anyone can enter a pick, but entering one for someone else asks first. Any driver can be drafted, including your opponents' constructors' drivers.</Tip>
