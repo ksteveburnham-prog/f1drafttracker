@@ -53,7 +53,7 @@ export class DraftBot {
       try {
         posted = await this.slack.post(channel, card);
       } catch (e) {
-        if (["not_in_channel", "channel_not_found"].includes(slackErrorCode(e) ?? "")) return "I can't post here yet. Type `/invite @Pit wall` in this channel, then try `/draft` again.";
+        if (["not_in_channel", "channel_not_found"].includes(slackErrorCode(e) ?? "")) return "I can't post here yet. Type `/invite` in this channel and add this app, then try `/draft` again.";
         throw e;
       }
       await this.store.saveMessage({ raceId: race.id, key: "board", ...posted, isPrompt: false, content: contentHash(card) });

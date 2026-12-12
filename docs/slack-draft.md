@@ -1,12 +1,14 @@
 # Running the draft in Slack
 
-The bot ("Pit wall") handles the weekly draft: each player announces an active constructor, then picks drivers from a list when it's their turn. It uses the same rules and database checks as the website, so you can mix the two in one draft.
+The bot handles the weekly draft: each player announces an active constructor, then picks drivers from a list when it's their turn. It uses the same rules and database checks as the website, so you can mix the two in one draft.
 
 It runs on this Mac, next to the local database. It connects out to Slack (Socket Mode), so nothing is hosted or deployed. **It only works while the Mac is awake, the local database is up and `npm run slack` is running.**
 
 ## One-time setup
 
 You need permission to add apps to your Slack workspace, and Node 22 or later.
+
+To reuse the existing F1 Tracker app, follow "Using the existing F1 Tracker app" below in place of steps 1–3.
 
 1. Open https://api.slack.com/apps and choose **Create New App → From a manifest**. Pick your workspace, choose JSON, paste in the contents of `slack/manifest.json`, and create the app.
 2. On **Basic Information**, under **App-Level Tokens**, choose **Generate Token and Scopes**. Add the `connections:write` scope and generate it. Copy the token, which starts with `xapp-`.
@@ -31,6 +33,20 @@ supabase migration up
 npm run slack
 ```
 
+### Using the existing F1 Tracker app
+
+The 2026 app posts results through this Slack app's incoming webhook. Add to the app; don't paste `slack/manifest.json` over its manifest, because that would remove the webhook.
+
+1. Open the app at https://api.slack.com/apps.
+2. **Socket Mode:** turn on **Enable Socket Mode**. Slack asks you to generate an app-level token with `connections:write`. Copy it (`xapp-`).
+3. **Interactivity & Shortcuts:** turn it on.
+4. **Slash Commands:** create `/draft`, with the description "Post the next race's draft board" and the usage hint `[join | leave | help]`.
+5. **OAuth & Permissions → Bot Token Scopes:** add `chat:write`, `chat:write.public`, `im:write` and `commands` (it may already be there). Leave `incoming-webhook` alone.
+6. **App Home → Show Tabs:** turn on the **Messages Tab**.
+7. **Install App:** reinstall to the workspace. If Slack asks for a channel, that's for the webhook, so choose the one results go to now. Copy the **Bot User OAuth Token** (`xoxb-`).
+
+Don't delete any webhook on the **Incoming Webhooks** page: the 2026 results post uses it.
+
 ## Each race week
 
 1. The first time only, each player types `/draft join` and picks their name.
@@ -45,7 +61,7 @@ npm run slack
 | `/draft leave` | Removes the link |
 | `/draft help` | Lists these |
 
-In a private channel, invite the bot first with `/invite @Pit wall`.
+In a private channel, add the app first with `/invite`.
 
 ## Good to know
 

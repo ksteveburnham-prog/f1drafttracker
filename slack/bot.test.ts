@@ -276,7 +276,7 @@ describe("when Slack misbehaves", () => {
     await bot.sync();
     expect(read(slack.last(dm("christine")))).toContain("score +20%");
     slack.post = async () => { throw slackError("not_in_channel"); };
-    expect(await bot.start(CHANNEL)).toContain("/invite @Pit wall");
+    expect(await bot.start(CHANNEL)).toContain("/invite");
   });
 });
 
