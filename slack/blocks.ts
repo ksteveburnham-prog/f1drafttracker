@@ -153,7 +153,7 @@ export function pickPrompt(view: DraftView, chosen: Chosen = []): Message {
     text: `You're up: ${which} of ${view.slots.length} for ${view.race.name}`,
     blocks: [
       section(`You're up: ${which} of ${view.slots.length} for *${esc(view.race.name)}*.${second ? " They're back to back, so you can make both now or just the first." : ""}`),
-      context(`${boostLine} Drivers already taken aren't listed. ${lockLine(view)}`),
+      context(`${boostLine} ${lockLine(view)}`),
       {
         type: "actions", block_id: pickBlockId(view.race.id, first.pickNo),
         elements: [
