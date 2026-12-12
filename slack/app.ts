@@ -2,7 +2,7 @@
 // so nothing is hosted and nothing on this machine is exposed.
 import { App, LogLevel, type BlockButtonAction, type BlockStaticSelectAction, type types } from "@slack/bolt";
 import { DraftBot, type SlackApi } from "./bot";
-import { HELP, parsePickBlockId, type Message } from "./blocks";
+import { CHOOSE, HELP, parseChosen, parsePickBlockId, type Message } from "./blocks";
 import type { Store } from "./store";
 
 type KnownBlock = types.KnownBlock;
@@ -63,21 +63,22 @@ export function createSlackApp(store: Store, { botToken, appToken, slackApiUrl }
     await reply(respond, () => bot.announce(body.user.id, action.block_id.replace(/^announce:/, ""), action.value!));
   });
 
-  app.action<BlockStaticSelectAction>({ type: "block_actions", action_id: "choose_driver" }, async ({ ack, body, action }) => {
+  app.action<BlockStaticSelectAction>({ type: "block_actions", action_id: /^choose_driver/ }, async ({ ack, body, action }) => {
     await ack();
     const at = parsePickBlockId(action.block_id);
-    if (at) await bot.choose(body.user.id, at.raceId, at.pickNo, action.selected_option?.value ?? null).catch(e => console.error(e));
+    if (at) await bot.choose(body.user.id, at.raceId, at.pickNo, CHOOSE.indexOf(action.action_id), action.selected_option?.value ?? null).catch(e => console.error(e));
   });
 
   app.action<BlockButtonAction>({ type: "block_actions", action_id: "lock_in" }, async ({ ack, body, action, respond }) => {
     await ack();
     const at = parsePickBlockId(action.block_id);
     if (!at) return;
-    // What the list shows right now wins. The button also carries the last
-    // choice, in case Slack leaves the list's state out of the click.
-    const shown = body.state?.values?.[action.block_id]?.choose_driver?.selected_option?.value;
-    const driverId = shown ?? (action.value === "none" ? null : action.value ?? null);
-    await reply(respond, () => bot.pick(body.user.id, at.raceId, at.pickNo, driverId));
+    // What the lists show right now wins. The button also carries the last
+    // choices, in case Slack leaves the lists' state out of the click.
+    const shown = body.state?.values?.[action.block_id];
+    const carried = parseChosen(action.value);
+    const chosen = CHOOSE.map((id, i) => shown?.[id]?.selected_option?.value ?? carried[i] ?? null);
+    await reply(respond, () => bot.pick(body.user.id, at.raceId, at.pickNo, chosen));
   });
 
   app.action<BlockButtonAction>({ type: "block_actions", action_id: "view_board" }, async ({ ack, body, action, client, respond }) => {

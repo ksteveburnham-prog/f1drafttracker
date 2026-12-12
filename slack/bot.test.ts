@@ -32,7 +32,7 @@ async function pickNext(driverId?: string) {
   const { pickNo, playerId } = view.next!;
   const { boosted, others } = pickOptions(view, playerId);
   const chosen = driverId ?? [...boosted, ...others][0].driver.id;
-  expect(await bot.pick(U[playerId], "r1", pickNo, chosen)).toBeNull();
+  expect(await bot.pick(U[playerId], "r1", pickNo, [chosen])).toBeNull();
   return { pickNo, playerId, chosen };
 }
 
@@ -157,39 +157,96 @@ describe("the driver list", () => {
 
   it("names the chosen driver in the question without saving anything", async () => {
     await openBoard();
-    await bot.choose(U.christine, "r1", 1, "piastri");
+    await bot.choose(U.christine, "r1", 1, 0, "piastri");
     expect(read(slack.last(dm("christine")))).toContain("Lock in Piastri for pick 1?");
     expect(store.raw.drafts).toHaveLength(0);
-    await bot.choose(U.steve, "r1", 1, "norris"); // not Steve's turn: ignored
+    await bot.choose(U.steve, "r1", 1, 0, "norris"); // not Steve's turn: ignored
     expect(read(slack.last(dm("christine")))).toContain("Lock in Piastri for pick 1?");
+  });
+});
+
+describe("back-to-back picks", () => {
+  const trevorsTurn = async () => { await openBoard(); await pickNext("leclerc"); await pickNext("bearman"); };
+
+  it("takes both from one message, then moves to the next player", async () => {
+    await trevorsTurn();
+    expect(read(board())).toContain("you're on the clock for picks 3 and 4");
+    expect(read(board())).toContain("next up: Steve, Christine, Christine");
+    const before = slack.all(dm("trevor")).length;
+    expect(read(slack.last(dm("trevor")))).toContain("picks 3 and 4 of 21");
+    await bot.choose(U.trevor, "r1", 3, 0, "norris");
+    await bot.choose(U.trevor, "r1", 3, 1, "piastri");
+    expect(read(slack.last(dm("trevor")))).toContain("Lock in Norris for pick 3 and Piastri for pick 4?");
+    expect(store.raw.drafts).toHaveLength(2);
+    expect(await bot.pick(U.trevor, "r1", 3, ["norris", "piastri"])).toBeNull();
+    expect(store.raw.drafts.slice(2).map(d => [d.pick_no, d.player_id, d.driver_id])).toEqual([[3, "trevor", "norris"], [4, "trevor", "piastri"]]);
+    const done = read(slack.last(dm("trevor")));
+    expect(done).toContain("pick 3: *Norris*");
+    expect(done).toContain("pick 4: *Piastri*");
+    expect(done).toContain("Steve is next. Your next pick is 9");
+    expect(slack.all(dm("trevor"))).toHaveLength(before);
+    expect(read(slack.last(dm("steve")))).toContain("pick 5 of 21");
+    const sent = slack.log.length;
+    await bot.sync();
+    expect(slack.log).toHaveLength(sent);
+  });
+
+  it("still takes just the first, then asks for the second", async () => {
+    await trevorsTurn();
+    expect(await bot.pick(U.trevor, "r1", 3, ["norris", null])).toBeNull();
+    expect(read(slack.last(dm("trevor")))).toContain("You're up: pick 4 of 21");
+    expect(read(slack.last(dm("trevor")))).not.toContain("choose_driver_2");
+  });
+
+  it("saves neither when the two don't work together", async () => {
+    await trevorsTurn();
+    expect(await bot.pick(U.trevor, "r1", 3, ["norris", "norris"])).toContain("same driver twice");
+    expect(await bot.pick(U.trevor, "r1", 3, [null, "norris"])).toContain("pick 3 as well");
+    expect(await bot.pick(U.trevor, "r1", 3, ["norris", "leclerc"])).toContain("Leclerc isn't available");
+    expect(store.raw.drafts).toHaveLength(2);
+  });
+
+  it("ignores a second driver when the next pick is someone else's", async () => {
+    await openBoard();
+    expect(await bot.pick(U.christine, "r1", 1, ["norris", "piastri"])).toBeNull();
+    expect(store.raw.drafts).toHaveLength(1);
+  });
+
+  it("asks again for the second when only that one is undone", async () => {
+    await trevorsTurn();
+    await bot.pick(U.trevor, "r1", 3, ["norris", "piastri"]);
+    store.undoLastPick();
+    await bot.sync();
+    expect(read(slack.last(dm("trevor")))).toContain("You're up: pick 4 of 21");
+    expect(read(slack.last(dm("steve")))).toContain("on hold");
   });
 });
 
 describe("refusals", () => {
   it("refuses the wrong player, an old button, a taken driver, no driver, and strangers", async () => {
     await openBoard();
-    expect(await bot.pick(U.steve, "r1", 2, "norris")).toBe("It's Christine's turn: pick 1.");
-    expect(await bot.pick(U.christine, "r1", 1, null)).toBe("Choose a driver first, then press Lock in.");
-    expect(await bot.pick("U-stranger", "r1", 1, "norris")).toContain("haven't joined");
+    expect(await bot.pick(U.steve, "r1", 2, ["norris"])).toBe("It's Christine's turn: pick 1.");
+    expect(await bot.pick(U.christine, "r1", 1, [])).toBe("Choose a driver first, then press Lock in.");
+    expect(await bot.pick("U-stranger", "r1", 1, ["norris"])).toContain("haven't joined");
     await pickNext("norris");
-    expect(await bot.pick(U.christine, "r1", 1, "piastri")).toBe("Pick 1 is already in: Norris.");
-    expect(await bot.pick(U.steve, "r1", 2, "norris")).toContain("Norris isn't available");
-    expect(await bot.pick(U.steve, "r1", 2, "tsunoda")).toContain("isn't available"); // no seat
+    expect(await bot.pick(U.christine, "r1", 1, ["piastri"])).toBe("Pick 1 is already in: Norris.");
+    expect(await bot.pick(U.steve, "r1", 2, ["norris"])).toContain("Norris isn't available");
+    expect(await bot.pick(U.steve, "r1", 2, ["tsunoda"])).toContain("isn't available"); // no seat
     expect(store.raw.drafts).toHaveLength(1);
   });
 
   it("saves one pick when Lock in is clicked twice at once", async () => {
     await openBoard();
-    const replies = await Promise.all([bot.pick(U.christine, "r1", 1, "norris"), bot.pick(U.christine, "r1", 1, "norris")]);
+    const replies = await Promise.all([bot.pick(U.christine, "r1", 1, ["norris"]), bot.pick(U.christine, "r1", 1, ["norris"])]);
     expect(replies).toEqual([null, "Pick 1 is already in: Norris."]);
     expect(store.raw.drafts).toHaveLength(1);
   });
 
   it("reports a pick that the website won by a moment", async () => {
     await openBoard();
-    const real = store.addPick.bind(store);
-    store.addPick = async (...a) => { store.addPick = real; await real("r1", "christine", "norris", 1); await real(...a); };
-    expect(await bot.pick(U.christine, "r1", 1, "piastri")).toContain("Someone got there first");
+    const real = store.addPicks.bind(store);
+    store.addPicks = async (...a) => { store.addPicks = real; await real("r1", "christine", [{ driverId: "norris", pickNo: 1 }]); await real(...a); };
+    expect(await bot.pick(U.christine, "r1", 1, ["piastri"])).toContain("Someone got there first");
     expect(read(board())).toContain("Norris");
   });
 
@@ -217,7 +274,7 @@ describe("refusals", () => {
 describe("keeping up with the website and the clock", () => {
   it("follows picks and undos made on the website", async () => {
     await openBoard();
-    await store.addPick("r1", "christine", "norris", 1);
+    await store.addPicks("r1", "christine", [{ driverId: "norris", pickNo: 1 }]);
     await bot.sync();
     expect(read(slack.last(dm("christine")))).toContain("Locked in for pick 1: *Norris*");
     expect(read(slack.last(dm("steve")))).toContain("pick 2 of 21");
@@ -240,7 +297,7 @@ describe("keeping up with the website and the clock", () => {
     await openBoard();
     await pickNext();
     store.now = LOCK;
-    expect(await bot.pick(U.steve, "r1", 2, "norris")).toBe("The Bahrain draft is locked.");
+    expect(await bot.pick(U.steve, "r1", 2, ["norris"])).toBe("The Bahrain draft is locked.");
     expect(read(slack.last(dm("steve")))).toContain("locked before pick 2 went in, so it scores 0");
     expect(read(board())).toContain("20 picks missing");
     expect(store.raw.drafts).toHaveLength(1); // never picks for anyone
@@ -267,7 +324,7 @@ describe("keeping up with the website and the clock", () => {
     const before = slack.log.length;
     await restarted.sync();
     expect(slack.log).toHaveLength(before);
-    expect(await restarted.pick(U.christine, "r1", 1, "norris")).toBeNull();
+    expect(await restarted.pick(U.christine, "r1", 1, ["norris"])).toBeNull();
   });
 });
 
@@ -310,7 +367,7 @@ describe("when Slack misbehaves", () => {
     await openBoard();
     const post = slack.post.bind(slack);
     slack.post = async () => { throw slackError("ratelimited"); };
-    expect(await bot.pick(U.christine, "r1", 1, "norris")).toBeNull();
+    expect(await bot.pick(U.christine, "r1", 1, ["norris"])).toBeNull();
     expect(store.raw.drafts).toHaveLength(1);
     expect(errors).toEqual(["Couldn't message Steve: ratelimited"]);
     slack.post = post;

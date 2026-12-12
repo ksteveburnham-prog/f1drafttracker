@@ -50,8 +50,9 @@ export async function fixDraftOrder(data, derived, raceId) {
   check(res);
 }
 
-export async function makePick(raceId, playerId, driverId, pickNo) {
-  check(await supabase.from("drafts").insert({ race_id: raceId, player_id: playerId, driver_id: driverId, pick_no: pickNo }));
+/** One pick, or two back to back; both are saved or neither is. */
+export async function makePicks(raceId, playerId, picks) {
+  check(await supabase.from("drafts").insert(picks.map(p => ({ race_id: raceId, player_id: playerId, driver_id: p.driverId, pick_no: p.pickNo }))));
 }
 
 export async function undoPick(raceId, pickNo) {

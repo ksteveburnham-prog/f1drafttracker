@@ -52,7 +52,7 @@ Don't delete any webhook on the **Incoming Webhooks** page: the 2026 results pos
 1. The first time only, each player types `/draft join` and picks their name.
 2. The commissioner (Steve) types `/draft start` in the channel, or presses **Start draft** on the website. The board for the next race goes up, and each player gets a private message asking for their active constructor.
 3. When all three have announced, the board opens and the first player gets a driver list. Cars from their active constructor are at the top, and drivers already taken aren't listed.
-4. They choose, press **Lock in** and confirm. The board updates and the next player gets their message.
+4. They choose, press **Lock in** and confirm. With back-to-back picks they get two lists and can fill in both, or just the first. The board updates and the next player gets their message.
 
 | Command | What it does |
 |---|---|

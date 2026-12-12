@@ -73,12 +73,14 @@ export class MemoryStore implements Store {
     if (this.raw.draft_orders.some(o => o.race_id === race_id)) return;
     this.raw.draft_orders.push({ race_id, first_player_id: order[0], second_player_id: order[1], third_player_id: order[2], reason });
   }
-  async addPick(race_id: Id, player_id: Id, driver_id: Id, pick_no: number) {
+  async addPicks(race_id: Id, player_id: Id, picks: { driverId: Id; pickNo: number }[]) {
     this.guardLock(race_id);
     const o = this.raw.draft_orders.find(x => x.race_id === race_id)!;
-    if ([o.first_player_id, o.second_player_id, o.third_player_id][snakeSeat(pick_no)] !== player_id) throw new Refused(`Pick ${pick_no} belongs to another player`);
-    if (this.raw.drafts.some(d => d.race_id === race_id && (d.driver_id === driver_id || d.pick_no === pick_no))) throw new AlreadyTaken();
-    this.raw.drafts.push({ id: `${race_id}:${pick_no}`, race_id, player_id, driver_id, pick_no });
+    for (const { driverId, pickNo } of picks) {
+      if ([o.first_player_id, o.second_player_id, o.third_player_id][snakeSeat(pickNo)] !== player_id) throw new Refused(`Pick ${pickNo} belongs to another player`);
+      if (this.raw.drafts.some(d => d.race_id === race_id && (d.driver_id === driverId || d.pick_no === pickNo))) throw new AlreadyTaken();
+    }
+    for (const { driverId, pickNo } of picks) this.raw.drafts.push({ id: `${race_id}:${pickNo}`, race_id, player_id, driver_id: driverId, pick_no: pickNo });
   }
   undoLastPick() { this.raw.drafts.pop(); }
 }

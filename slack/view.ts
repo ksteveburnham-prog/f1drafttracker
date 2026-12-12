@@ -2,7 +2,7 @@
 // the website always agree. Pure: no Slack, no database.
 import { derive } from "../src/lib/league-data";
 import {
-  computeDraftOrder, declarationOptions, draftBoardStatus, draftPool, effectiveConstructor, isDraftLocked, snakeOrder,
+  computeDraftOrder, declarationOptions, draftBoardStatus, draftPool, effectiveConstructor, isDraftLocked, picksOnTheClock, snakeOrder,
   DRIVER_DRAFT_ROUNDS, type Constructor, type Declaration, type DeclarationOption, type DraftOrder, type DraftPick, type Driver,
   type DriverOverride, type Id, type KartingChoice, type KartingResult, type Player, type PlayerConstructor, type Race, type Settings,
   type SnakeSlot,
@@ -37,6 +37,7 @@ export interface DraftView {
   orderFixed: boolean;
   slots: SlotView[];
   next: SlotView | null; // who is on the clock; null unless drafting
+  clock: SlotView[]; // next, plus the same player's back-to-back pick if there is one
   boostPct: number;
   league: League;
 }
@@ -66,9 +67,10 @@ export function draftView(league: League, raceId: Id, now: number): DraftView | 
     : race.status === "complete" || isDraftLocked(race, now) ? "locked"
     : !race.draftStartedAt ? "not-started"
     : open ? "drafting" : "announcing";
+  const clock = stage === "drafting" ? picksOnTheClock(slots, n => !!slots[n - 1].driver) : [];
   return {
     race, stage, players, order, orderFixed: !!stored, slots, boostPct: league.settings.boostPct, league,
-    next: stage === "drafting" ? slots.find(s => !s.driver) ?? null : null,
+    next: clock[0] ?? null, clock,
   };
 }
 

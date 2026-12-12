@@ -36,7 +36,7 @@ Then open http://localhost:5173. The icon sheet is at http://localhost:5173/icon
 | `npm run seed:demo` | Load the demo season (wipes any previous demo state first) |
 | `npm run seed:clean` | Remove the demo state and keep the base seed, ready for a real season |
 | `npm run slack` | Start the Slack draft bot (one-time setup in `docs/slack-draft.md`) |
-| `npm test` | Run the 118 Vitest tests (rules, money, OpenF1 parser, seed checks, Slack bot) |
+| `npm test` | Run the 125 Vitest tests (rules, money, OpenF1 parser, seed checks, Slack bot) |
 | `npm run typecheck` | TypeScript check |
 
 **Safety guard:** the app refuses to start unless Supabase is on localhost (see `00-localhost-guard.jpg`). Vite also loads `.env`, which still holds the 2026 keys. Without `.env.local` the app would otherwise point at the live 2026 database; instead it stops with "Refusing to start", and no request goes out. The seed scripts have the same check.
@@ -84,7 +84,7 @@ Then open http://localhost:5173. The icon sheet is at http://localhost:5173/icon
 
 ### Draft board
 - **Order:** 21 picks in snake order (seat table as in brief §4.4). The reason is shown, for example "Trevor picks first: lowest score at Japan".
-- **One pick at a time:** picks are locked in individually, live, with undo for the last pick.
+- **Picks:** locked in one at a time, or two together when a player has back-to-back picks, live, with undo for the last pick.
 - **Marks:** the boost chevrons mark a car from the picker's active constructor.
 - **Lock:** at `draft_lock_at` the board locks, and missing picks show "Missed — scores 0". Settings can unlock a race.
 

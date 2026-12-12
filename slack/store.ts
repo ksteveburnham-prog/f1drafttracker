@@ -25,7 +25,8 @@ export interface Store {
   startDraft(raceId: Id): Promise<void>;
   addAnnouncement(raceId: Id, playerId: Id, constructorId: Id): Promise<void>;
   fixOrder(raceId: Id, order: DraftOrder): Promise<void>;
-  addPick(raceId: Id, playerId: Id, driverId: Id, pickNo: number): Promise<void>;
+  /** One pick or two back to back; both are saved or neither is. */
+  addPicks(raceId: Id, playerId: Id, picks: { driverId: Id; pickNo: number }[]): Promise<void>;
 }
 
 /** The database refused it because someone got there first. */
@@ -102,7 +103,7 @@ export class SupabaseStore implements Store {
       { onConflict: "race_id", ignoreDuplicates: true },
     )).error);
   }
-  async addPick(raceId: Id, playerId: Id, driverId: Id, pickNo: number) {
-    check((await this.anon.from("drafts").insert({ race_id: raceId, player_id: playerId, driver_id: driverId, pick_no: pickNo })).error);
+  async addPicks(raceId: Id, playerId: Id, picks: { driverId: Id; pickNo: number }[]) {
+    check((await this.anon.from("drafts").insert(picks.map(p => ({ race_id: raceId, player_id: playerId, driver_id: p.driverId, pick_no: p.pickNo })))).error);
   }
 }

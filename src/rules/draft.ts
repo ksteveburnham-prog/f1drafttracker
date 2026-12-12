@@ -27,6 +27,15 @@ export function snakeOrder(order: readonly Id[], rounds: number): SnakeSlot[] {
   return out;
 }
 
+/** The open pick, plus the one after it when the snake gives the same player
+ * both (3-4, 6-7, 9-10…). That player may make the two together. */
+export function picksOnTheClock<T extends SnakeSlot>(slots: readonly T[], taken: (pickNo: number) => boolean): T[] {
+  const i = slots.findIndex(s => !taken(s.pickNo));
+  if (i < 0) return [];
+  const after = slots[i + 1];
+  return after && after.playerId === slots[i].playerId && !taken(after.pickNo) ? [slots[i], after] : [slots[i]];
+}
+
 /** Karting qualifier (brief §4.3). The fastest chooses the first constructor
  * pick or the Race 1 first pick and goes last in the other; the second
  * fastest takes the first pick the fastest didn't choose; the third fastest

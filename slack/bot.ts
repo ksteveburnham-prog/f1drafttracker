@@ -7,7 +7,7 @@
 import { nextRace } from "../src/lib/league-data";
 import { draftPool, startBlockedReason, type Id, type Race } from "../src/rules";
 import * as blocks from "./blocks";
-import type { Message } from "./blocks";
+import type { Chosen, Message } from "./blocks";
 import { AlreadyTaken, contentHash, Refused, type Link, type Store, type StoredMessage } from "./store";
 import { announceOptions, draftView, provisionalOrder, setupDone, type DraftView, type League } from "./view";
 
@@ -25,6 +25,7 @@ interface Desired { key: string; playerId: Id; prompt: boolean; message: Message
 export class DraftBot {
   private queue: Promise<unknown> = Promise.resolve();
   private dms = new Map<string, string>();
+  private chosen = new Map<string, Chosen>(); // picked from a list, not locked in
 
   constructor(
     private store: Store, private slack: SlackApi,
@@ -157,30 +158,40 @@ export class DraftBot {
     });
   }
 
-  pick(userId: string, raceId: Id, pickNo: number, driverId: Id | null): Promise<string | null> {
+  /** `chosen` is one driver, or two for back-to-back picks. */
+  pick(userId: string, raceId: Id, pickNo: number, chosen: Chosen): Promise<string | null> {
     return this.act(userId, raceId, async (view, playerId) => {
       const refused = this.notYourTurn(view, playerId, pickNo);
       if (refused) return refused;
-      if (!driverId) return "Choose a driver first, then press Lock in.";
+      const [first, second] = chosen;
+      if (!first) return second ? `Choose a driver for pick ${pickNo} as well: it comes first.` : "Choose a driver first, then press Lock in.";
+      if (first === second) return "You chose the same driver twice. Change one of them.";
       const { league } = view;
-      if (!draftPool(raceId, league.drivers, league.overrides, league.picks).some(d => d.id === driverId)) {
-        return `${league.drivers.find(d => d.id === driverId)?.name ?? "That driver"} isn't available. Choose someone else.`;
+      const pool = draftPool(raceId, league.drivers, league.overrides, league.picks);
+      const picks = view.clock.flatMap((s, i) => (chosen[i] ? [{ pickNo: s.pickNo, driverId: chosen[i]! }] : []));
+      for (const p of picks) {
+        if (!pool.some(d => d.id === p.driverId)) return `${league.drivers.find(d => d.id === p.driverId)?.name ?? "That driver"} isn't available. Choose someone else.`;
       }
       if (!view.orderFixed) await this.fixOrder(league, view.race);
-      await this.store.addPick(raceId, playerId, driverId, pickNo);
+      await this.store.addPicks(raceId, playerId, picks);
+      this.chosen.delete(blocks.pickBlockId(raceId, pickNo));
       return null;
     });
   }
 
-  /** Choosing from the list saves nothing; it only puts the driver's name in
-   * the Lock in question. */
-  choose(userId: string, raceId: Id, pickNo: number, driverId: Id | null): Promise<void> {
+  /** Choosing from a list saves nothing; it only puts the driver's name in
+   * the Lock in question. `index` is which list: 0, or 1 for back to back. */
+  choose(userId: string, raceId: Id, pickNo: number, index: number, driverId: Id | null): Promise<void> {
     return this.serial(async () => {
       const view = draftView(await this.store.load(), raceId, this.now());
       const playerId = (await this.store.links()).find(l => l.slackUserId === userId)?.playerId;
       if (!view?.next || !playerId || this.notYourTurn(view, playerId, pickNo)) return;
+      const key = blocks.pickBlockId(raceId, pickNo);
+      const chosen = [...(this.chosen.get(key) ?? [null, null])];
+      chosen[index] = driverId;
+      this.chosen.set(key, chosen);
       const row = (await this.store.messages()).find(m => m.raceId === raceId && m.key === `pick:${pickNo}`);
-      if (row?.isPrompt) await this.slack.update(row.channel, row.ts, blocks.pickPrompt(view, view.next, driverId));
+      if (row?.isPrompt) await this.slack.update(row.channel, row.ts, blocks.pickPrompt(view, chosen));
     });
   }
 
@@ -319,8 +330,11 @@ function desiredMessages(view: DraftView, rows: ReadonlyMap<string, StoredMessag
   // Answers before the next question, so a player's messages read in order.
   for (const slot of view.slots) {
     const key = `pick:${slot.pickNo}`;
-    if (slot.driver) add(key, slot.playerId, false, blocks.pickDone(view, slot));
-    else if (slot.pickNo === view.next?.pickNo) add(key, slot.playerId, true, blocks.pickPrompt(view, slot), blocks.pickReopened(slot));
+    // No message of its own means a back-to-back pick was made with this one.
+    const after = view.slots[slot.pickNo];
+    const pair = after?.driver && after.playerId === slot.playerId && !rows.has(`pick:${after.pickNo}`) ? after : null;
+    if (slot.driver) add(key, slot.playerId, false, blocks.pickDone(view, slot, pair));
+    else if (slot.pickNo === view.next?.pickNo) add(key, slot.playerId, true, blocks.pickPrompt(view), blocks.pickReopened(slot));
     else if (view.stage === "locked" || view.stage === "cancelled") add(key, slot.playerId, false, blocks.closedPick(view, slot));
     else add(key, slot.playerId, false, blocks.pickOnHold(slot));
   }

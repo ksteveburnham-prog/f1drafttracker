@@ -71,7 +71,7 @@ export function boardCard(view: DraftView, mentions: Mentions): Message {
 
   blocks.push(context(`Active constructors: ${view.players.map(p => `${esc(p.name)} — ${esc(p.active!.name)}`).join(" · ")}`), { type: "divider" });
   const lines = done.map(s => pickLine(view, s, `${esc(s.driver!.name)}${boostNote(s)}`));
-  if (view.next) lines.push(pickLine(view, view.next, `${who(view.next.playerId)}, you're on the clock`));
+  if (view.next) lines.push(pickLine(view, view.next, `${who(view.next.playerId)}, you're on the clock${view.clock[1] ? ` for picks ${view.clock[0].pickNo} and ${view.clock[1].pickNo}` : ""}`));
   if (lines.length) blocks.push(section(lines.join("\n")));
 
   if (view.stage === "complete") {
@@ -82,7 +82,7 @@ export function boardCard(view: DraftView, mentions: Mentions): Message {
     blocks.push(context(`The draft locked with ${missing} ${missing === 1 ? "pick" : "picks"} missing. Missing picks score 0.`));
     return { text: `${title}: locked`, blocks };
   }
-  const upNext = view.slots.filter(s => s.pickNo > view.next!.pickNo && !s.driver).slice(0, 3).map(s => nameOf(view, s.playerId));
+  const upNext = view.slots.filter(s => s.pickNo > view.clock.at(-1)!.pickNo && !s.driver).slice(0, 3).map(s => nameOf(view, s.playerId));
   blocks.push(context(`${missing} ${missing === 1 ? "pick" : "picks"} to go${upNext.length ? ` · next up: ${upNext.join(", ")}` : ""}`));
   blocks.push(...notJoined(view, [view.next!.playerId], mentions, "pick"));
   return { text: `${title}: ${view.players.find(p => p.id === view.next!.playerId)?.name} is on the clock`, blocks };
@@ -128,33 +128,45 @@ export function announceDone(view: DraftView, playerId: Id): Message {
 
 // ── Private messages: picks ──
 
-export function pickPrompt(view: DraftView, slot: SlotView, chosenId: Id | null = null): Message {
-  const active = view.players.find(p => p.id === slot.playerId)?.active;
-  const { boosted, others } = pickOptions(view, slot.playerId);
+/** Drivers chosen but not locked in: first pick, then the back-to-back one. */
+export type Chosen = (Id | null)[];
+
+/** One driver list, or two when the player has back-to-back picks. */
+export function pickPrompt(view: DraftView, chosen: Chosen = []): Message {
+  const clock = view.clock;
+  const [first, second] = clock;
+  const active = view.players.find(p => p.id === first.playerId)?.active;
+  const { boosted, others } = pickOptions(view, first.playerId);
   const option = (o: { driver: { id: Id }; label: string }) => ({ text: plain(o.label.slice(0, 75)), value: o.driver.id });
   const groups = [
     { label: plain(`Boosted for you (${active?.name})`), options: boosted.map(option) },
     { label: plain("Everyone else"), options: others.map(option) },
   ].filter(g => g.options.length);
-  const initial = groups.flatMap(g => g.options).find(o => o.value === chosenId);
-  const chosenName = initial && view.league.drivers.find(d => d.id === chosenId)?.name;
+  const initial = clock.map((_, i) => groups.flatMap(g => g.options).find(o => o.value === chosen[i]));
+  const name = (i: number) => initial[i] && view.league.drivers.find(d => d.id === initial[i]!.value)?.name;
+  const named = clock.map((s, i) => name(i) && `${name(i)} for pick ${s.pickNo}`).filter(Boolean);
   const boostLine = boosted.length
     ? `Your active constructor is ${esc(active?.name ?? "?")}, so ${esc(active?.name ?? "?")} cars score +${view.boostPct}%.`
     : `Your active constructor is ${esc(active?.name ?? "?")}, and it has no boosted cars left to take.`;
+  const which = second ? `picks ${first.pickNo} and ${second.pickNo}` : `pick ${first.pickNo}`;
   return {
-    text: `You're up: pick ${slot.pickNo} of ${view.slots.length} for ${view.race.name}`,
+    text: `You're up: ${which} of ${view.slots.length} for ${view.race.name}`,
     blocks: [
-      section(`You're up: pick ${slot.pickNo} of ${view.slots.length} for *${esc(view.race.name)}*.`),
+      section(`You're up: ${which} of ${view.slots.length} for *${esc(view.race.name)}*.${second ? " They're back to back, so you can make both now or just the first." : ""}`),
       context(`${boostLine} Drivers already taken aren't listed. ${lockLine(view)}`),
       {
-        type: "actions", block_id: pickBlockId(view.race.id, slot.pickNo),
+        type: "actions", block_id: pickBlockId(view.race.id, first.pickNo),
         elements: [
-          { type: "static_select", action_id: "choose_driver", placeholder: plain("Choose a driver…"), option_groups: groups, ...(initial && { initial_option: initial }) },
+          ...clock.map((s, i) => ({
+            type: "static_select" as const, action_id: CHOOSE[i],
+            placeholder: plain(second ? `Pick ${s.pickNo}: choose a driver…` : "Choose a driver…"),
+            option_groups: groups, ...(initial[i] && { initial_option: initial[i] }),
+          })),
           {
-            type: "button", action_id: "lock_in", style: "primary", text: plain("Lock in"), value: chosenName ? chosenId! : "none",
+            type: "button", action_id: "lock_in", style: "primary", text: plain("Lock in"), value: clock.map((_, i) => initial[i]?.value ?? "").join(",") || "none",
             confirm: {
-              title: plain("Lock in this pick?"),
-              text: plain(chosenName ? `Lock in ${chosenName} for pick ${slot.pickNo}?` : `Lock in the driver you chose for pick ${slot.pickNo}?`),
+              title: plain(second ? "Lock in?" : "Lock in this pick?"),
+              text: plain(named.length ? `Lock in ${named.join(" and ")}?` : second ? "Lock in what you've chosen?" : `Lock in the driver you chose for pick ${first.pickNo}?`),
               confirm: plain("Lock in"), deny: plain("Back"),
             },
           },
@@ -165,19 +177,28 @@ export function pickPrompt(view: DraftView, slot: SlotView, chosenId: Id | null 
   };
 }
 
+/** The driver lists' action IDs, first pick then second. */
+export const CHOOSE = ["choose_driver", "choose_driver_2"];
+/** The choices carried on the Lock in button. */
+export const parseChosen = (value: string | undefined): Chosen => (value && value !== "none" ? value.split(",").map(v => v || null) : []);
+
 export const pickBlockId = (raceId: Id, pickNo: number) => `pick:${raceId}:${pickNo}`;
 export function parsePickBlockId(blockId: string): { raceId: Id; pickNo: number } | null {
   const m = blockId.match(/^pick:([^:]+):(\d+)$/);
   return m && { raceId: m[1], pickNo: Number(m[2]) };
 }
 
-export function pickDone(view: DraftView, slot: SlotView): Message {
-  const after = view.slots.find(s => s.pickNo === slot.pickNo + 1);
-  const mine = view.slots.find(s => s.pickNo > slot.pickNo && s.playerId === slot.playerId);
+/** `pair` is the back-to-back pick when both were made from one message. */
+export function pickDone(view: DraftView, slot: SlotView, pair: SlotView | null = null): Message {
+  const end = pair ?? slot;
+  const after = view.slots.find(s => s.pickNo === end.pickNo + 1);
+  const mine = view.slots.find(s => s.pickNo > end.pickNo && s.playerId === slot.playerId);
   const follow = !after ? "That was the last pick."
     : after.playerId === slot.playerId ? `You pick again straight away: pick ${after.pickNo}.`
     : `${nameOf(view, after.playerId)} is next. ${mine ? `Your next pick is ${mine.pickNo}, and I'll message you when it's your turn.` : "That was your last pick."}`;
-  return simple(`Locked in for pick ${slot.pickNo}: *${esc(slot.driver!.name)}*${boostNote(slot)}`, follow);
+  const taken = (s: SlotView) => `*${esc(s.driver!.name)}*${boostNote(s)}`;
+  return simple(pair ? `Locked in for pick ${slot.pickNo}: ${taken(slot)}\nLocked in for pick ${pair.pickNo}: ${taken(pair)}`
+    : `Locked in for pick ${slot.pickNo}: ${taken(slot)}`, follow);
 }
 
 /** Left on the old message when a pick comes round again after an undo. */

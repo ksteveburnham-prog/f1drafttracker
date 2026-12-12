@@ -53,6 +53,10 @@ Steve's rule: each race stays closed until the commissioner starts it, with `/dr
 - The qualifying lock (decision 4) still ends the draft.
 - Default I chose: only the next race can be started, because its pick order comes from the last result.
 
+## Back-to-back picks (2026-12-11)
+
+Steve's rule: when the snake gives a player two picks in a row (3-4, 6-7, 9-10…), they can make both at once, in Slack or on the website. Default I chose: the second is optional, so they can lock in just the first. Both are saved together or neither is.
+
 ## Calendar
 
 Confirmed by Steve on 2026-12-11: 24 rounds, 10 sprints, times taken from formula1.com race pages (UTC). See `supabase/seed.sql`.

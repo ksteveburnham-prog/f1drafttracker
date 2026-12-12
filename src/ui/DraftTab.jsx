@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  computeDraftOrder, declarationOptions, draftBoardStatus, draftPool, effectiveConstructor, isDraftLocked, snakeOrder, startBlockedReason, usesLeft,
+  computeDraftOrder, declarationOptions, draftBoardStatus, draftPool, effectiveConstructor, isDraftLocked, picksOnTheClock, snakeOrder, startBlockedReason, usesLeft,
   DRIVER_DRAFT_ROUNDS,
 } from "../rules";
 import { Check, Boost, Padlock, PoleSlot, SteeringWheel } from "../icons";
-import { announce, fixDraftOrder, makePick, startDraft, undoPick } from "../lib/actions";
+import { announce, fixDraftOrder, makePicks, startDraft, undoPick } from "../lib/actions";
 import { DriverMarks, RacePicker, TeamName } from "./bits";
 import {
   Button, C, FONT, PlayerChip, SectionTitle, TeamDot, Tip, Toast, anim, card, fmtDuration, fmtUtc, inputStyle, seatStyle,
@@ -23,7 +23,7 @@ export default function DraftTab() {
   // Pin the default so finishing a race doesn't jump the page to the next one.
   useEffect(() => { if (selRace && selRace !== storedRace) setSelRace(selRace); }, [selRace, storedRace, setSelRace]);
   const race = lk.race.get(selRace);
-  const [choice, setChoice] = useState("");
+  const [choices, setChoices] = useState(["", ""]); // the second is for back-to-back picks
 
   const playerIds = data.players.map(p => p.id);
   const setupDone = data.ownership.length === 6 && data.karting.length === 3 && data.kartingChoice;
@@ -36,7 +36,9 @@ export default function DraftTab() {
   const provisional = race && !stored ? computeDraftOrder(race, data.races, derived.season.outcomeByRace, data.karting, data.kartingChoice) : null;
   const order = stored ?? provisional;
   const slots = order ? snakeOrder(order.order, DRIVER_DRAFT_ROUNDS) : [];
-  const nextSlot = slots.find(s => !racePicks.some(p => p.pickNo === s.pickNo));
+  const clock = picksOnTheClock(slots, n => racePicks.some(p => p.pickNo === n));
+  const openPick = clock[0]?.pickNo;
+  useEffect(() => setChoices(["", ""]), [openPick, selRace]); // a choice never carries over to the next turn
   const pool = race ? draftPool(race.id, data.drivers, data.overrides, data.picks) : [];
   const active = pid => data.declarations.find(d => d.raceId === selRace && d.playerId === pid)?.constructorId ?? null;
   const visibleRaces = data.races.filter(r => r.status !== "cancelled");
@@ -52,13 +54,14 @@ export default function DraftTab() {
   };
 
   const doPick = () => {
-    const player = lk.player.get(nextSlot.playerId);
-    if (!choice || !confirmActingFor(me, player)) return;
+    const player = lk.player.get(clock[0].playerId);
+    const picks = clock.map((s, i) => ({ pickNo: s.pickNo, driverId: choices[i] })).filter(p => p.driverId);
+    if (!choices[0] || !confirmActingFor(me, player)) return;
     run(async () => {
       if (!stored) await fixDraftOrder(data, derived, race.id);
-      await makePick(race.id, player.id, choice, nextSlot.pickNo);
-      setChoice("");
-    }, `Pick ${nextSlot.pickNo}: ${player.name} takes ${lk.driver.get(choice)?.name}.`);
+      await makePicks(race.id, player.id, picks);
+      setChoices(["", ""]);
+    }, `${player.name} takes ${picks.map(p => `${lk.driver.get(p.driverId)?.name} (pick ${p.pickNo})`).join(" and ")}.`);
   };
 
   const doUndo = () => {
@@ -72,7 +75,7 @@ export default function DraftTab() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-      <RacePicker races={visibleRaces} value={selRace} onChange={id => { setSelRace(id); setChoice(""); }} label="Select race week" />
+      <RacePicker races={visibleRaces} value={selRace} onChange={id => { setSelRace(id); }} label="Select race week" />
       <Toast toast={toast} />
 
       {!setupDone && (
@@ -173,8 +176,9 @@ export default function DraftTab() {
                   const player = lk.player.get(playerId);
                   const ident = seatStyle(player);
                   const saved = racePicks.find(p => p.pickNo === pickNo);
-                  const isNext = nextSlot?.pickNo === pickNo && !locked;
-                  const shownId = saved?.driverId ?? (isNext ? choice : "");
+                  const turn = locked ? -1 : clock.findIndex(s => s.pickNo === pickNo); // 0, or 1 for a back-to-back pick
+                  const isNext = turn >= 0;
+                  const shownId = saved?.driverId ?? (isNext ? choices[turn] : "");
                   const drv = lk.driver.get(shownId);
                   const team = drv ? effectiveConstructor(drv, race.id, data.overrides, lk.driver) : null;
                   const boosted = !!team && team === active(playerId) && drv?.scoringRule !== "stroll";
@@ -190,12 +194,12 @@ export default function DraftTab() {
                           </span>
                         ) : isNext ? (
                           <>
-                            <select value={choice} onChange={e => setChoice(e.target.value)} aria-label={`Pick ${pickNo} for ${player?.name}`}
-                              style={{ ...inputStyle, width: "100%", maxWidth: 240, borderColor: choice ? "rgba(225,6,0,.45)" : C.borderStrong, cursor: "pointer" }}>
-                              <option value="">— {player?.name} to pick —</option>
-                              {pool.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                            <select value={choices[turn]} onChange={e => setChoices(c => c.map((v, j) => (j === turn ? e.target.value : v)))} aria-label={`Pick ${pickNo} for ${player?.name}`}
+                              style={{ ...inputStyle, width: "100%", maxWidth: 240, borderColor: choices[turn] ? "rgba(225,6,0,.45)" : C.borderStrong, cursor: "pointer" }}>
+                              <option value="">— {player?.name} to pick{turn === 1 ? " (optional now)" : ""} —</option>
+                              {pool.filter(d => d.id !== choices[1 - turn] || clock.length < 2).map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                             </select>
-                            <Button kind="primary" disabled={!choice || busy} onClick={doPick} style={{ padding: "8px 14px" }}>Lock in</Button>
+                            {turn === clock.length - 1 && <Button kind="primary" disabled={!choices[0] || busy} onClick={doPick} style={{ padding: "8px 14px", whiteSpace: "nowrap" }}>{clock.length < 2 ? "Lock in" : choices[1] ? "Lock in both" : `Lock in ${clock[0].pickNo}`}</Button>}
                             {drv && <DriverMarks driverId={drv.id} raceId={race.id} boosted={boosted} />}
                           </>
                         ) : (
@@ -217,7 +221,7 @@ export default function DraftTab() {
               <span style={{ display: "flex", alignItems: "center", gap: 6 }}><Boost size={15} style={{ color: C.gold }} /> car from the picker's active constructor (+{data.settings.boostPct}%)</span>
             </span>
           </div>
-          <Tip>Picks go in one at a time in snake order (1-2-3, 3-2-1…). Anyone can enter a pick, but entering one for someone else asks first. Any driver can be drafted, including your opponents' constructors' drivers.</Tip>
+          <Tip>Picks go in snake order (1-2-3, 3-2-1…). With back-to-back picks you can make both at once, or just the first. Anyone can enter a pick, but entering one for someone else asks first. Any driver can be drafted, including your opponents' constructors' drivers.</Tip>
         </>
       )}
     </div>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   activeConstructorCap, computeDraftOrder, declarationOptions, draftBoardStatus, draftPool, isDraftLocked,
-  kartingOrders, snakeOrder, snakeSeat, startBlockedReason, usesLeft,
+  kartingOrders, picksOnTheClock, snakeOrder, snakeSeat, startBlockedReason, usesLeft,
 } from "./draft";
 import type { RaceOutcome, PlayerRaceScore } from "./scoring";
 import { declare, driver, pick, race, sub } from "./test-helpers";
@@ -155,6 +155,16 @@ describe("draft pool and lock", () => {
     expect(isDraftLocked(r, Date.parse("2027-03-12T15:29:59Z"))).toBe(false);
     expect(isDraftLocked(r, Date.parse("2027-03-12T15:30:00Z"))).toBe(true);
     expect(isDraftLocked({ ...r, draftUnlocked: true }, Date.parse("2027-03-13T00:00:00Z"))).toBe(false);
+  });
+});
+
+describe("back-to-back picks", () => {
+  const slots = snakeOrder(["a", "b", "c"], 7);
+  const open = (made: number) => picksOnTheClock(slots, n => n <= made).map(s => s.pickNo);
+  it("offers both picks at the turn of the snake, and one otherwise", () => {
+    expect([0, 1, 2, 3, 4, 5, 6].map(open)).toEqual([[1], [2], [3, 4], [4], [5], [6, 7], [7]]);
+    expect(open(20)).toEqual([21]);
+    expect(open(21)).toEqual([]);
   });
 });
 
