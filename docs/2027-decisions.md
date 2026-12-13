@@ -60,3 +60,11 @@ Steve's rule: when the snake gives a player two picks in a row (3-4, 6-7, 9-10â€
 ## Calendar
 
 Confirmed by Steve on 2026-12-11: 24 rounds, 10 sprints, times taken from formula1.com race pages (UTC). See `supabase/seed.sql`.
+
+## Going live (2026-12-12)
+
+Steve approved publishing 2027. He chose to:
+
+- **Database:** pause the finished 2026 project to make room on the free plan, after a backup.
+- **Access:** email sign-in for the three players. Anyone with the link can look. Players can still enter a pick for each other, after a confirmation.
+- **Slack bot:** always-on hosting.

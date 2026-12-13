@@ -1,0 +1,8 @@
+node_modules
+dist
+.git
+.env*
+backups
+*.zip
+design_handoff_f1_fantasy_2026
+.claude

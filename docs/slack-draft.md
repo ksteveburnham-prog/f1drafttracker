@@ -2,6 +2,8 @@
 
 The bot handles the weekly draft: each player announces an active constructor, then picks drivers from a list when it's their turn. It uses the same rules and database checks as the website, so you can mix the two in one draft.
 
+For the live season it runs on an always-on host: see `docs/hosting.md`. The rest of this page is for running it on this Mac.
+
 It runs on this Mac, next to the local database. It connects out to Slack (Socket Mode), so nothing is hosted or deployed. **It only works while the Mac is awake, the local database is up and `npm run slack` is running.**
 
 ## One-time setup

@@ -1,4 +1,5 @@
 // Header, settlement banner, tab nav and the next-race countdown.
+import { signOut } from "../lib/auth";
 import {
   AppMark, ChequeredFlag, Coins, CountryFlag, GarageDoor, HelmetVisorDown, HelmetVisorUp, LightningBolt, Podium,
   StartLights, SteeringWheel, WheelNut, lightsForCountdown,
@@ -12,7 +13,7 @@ const pill = {
 };
 
 export function Header() {
-  const { data, me, setMe, spoiler, toggleSpoiler, organiser, exitOrganiser } = useLeague();
+  const { data, me, signIn, openSignIn, spoiler, toggleSpoiler, organiser, exitOrganiser } = useLeague();
   const mePlayer = data.players.find(p => p.id === me);
   const Helmet = spoiler ? HelmetVisorDown : HelmetVisorUp;
   return (
@@ -25,18 +26,17 @@ export function Header() {
           </span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <label style={{ ...pill, display: "flex", alignItems: "center", gap: 6, background: mePlayer ? seatStyle(mePlayer).chip : "rgba(255,255,255,.05)", border: `1px solid ${mePlayer ? seatStyle(mePlayer).color : C.borderStrong}`, color: mePlayer ? seatStyle(mePlayer).text : C.textMuted, padding: "4px 8px 4px 12px" }}>
-            I am
-            <select
-              aria-label="I am"
-              value={me ?? ""}
-              onChange={e => setMe(e.target.value || null)}
-              style={{ background: "transparent", border: "none", color: "inherit", fontFamily: FONT.label, fontWeight: 700, fontSize: 10, letterSpacing: "0.09em", textTransform: "uppercase", outline: "none", cursor: "pointer" }}
+          {mePlayer || signIn.email ? (
+            <button
+              onClick={signOut}
+              title={mePlayer ? `Signed in as ${mePlayer.name}. Click to sign out.` : `${signIn.email} isn't one of the players. Click to sign out.`}
+              style={{ ...pill, cursor: "pointer", background: mePlayer ? seatStyle(mePlayer).chip : "rgba(255,255,255,.05)", border: `1px solid ${mePlayer ? seatStyle(mePlayer).color : C.borderStrong}`, color: mePlayer ? seatStyle(mePlayer).text : C.textMuted }}
             >
-              <option value="">…choose</option>
-              {data.players.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          </label>
+              {mePlayer?.name ?? (signIn.checking ? "Signing in…" : "Not a player")} <span style={{ opacity: 0.75 }}>· sign out</span>
+            </button>
+          ) : !signIn.checking && (
+            <button onClick={openSignIn} style={{ ...pill, cursor: "pointer", background: C.red, border: `1px solid ${C.red}`, color: "#fff" }}>Sign in</button>
+          )}
           <button
             onClick={toggleSpoiler}
             title={spoiler ? "Spoiler shield on — scores hidden. Click to reveal." : "Spoiler shield off — click to hide scores."}

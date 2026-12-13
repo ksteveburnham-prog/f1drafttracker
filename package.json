@@ -13,6 +13,7 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "env:local": "vite-node scripts/env-local.ts",
+    "logins:local": "vite-node scripts/local-logins.ts",
     "seed:demo": "vite-node scripts/seed-demo.ts",
     "seed:clean": "vite-node scripts/seed-clean.ts",
     "fixtures:capture": "vite-node scripts/build-replay-fixtures.ts",

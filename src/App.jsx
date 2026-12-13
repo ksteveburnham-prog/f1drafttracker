@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { YellowFlag } from "./icons";
 import { useLeagueData } from "./lib/data";
+import { linkError, useSignIn } from "./lib/auth";
 import { supabaseConfigError } from "./lib/supabase";
 import ConstructorsTab from "./ui/ConstructorsTab";
 import DraftTab from "./ui/DraftTab";
@@ -10,6 +11,7 @@ import { LeagueProvider } from "./ui/league";
 import ResultsTab from "./ui/ResultsTab";
 import ScoreboardTab from "./ui/ScoreboardTab";
 import SettingsTab from "./ui/SettingsTab";
+import SignIn from "./ui/SignIn";
 import { Header, Settlement, TABS, TabNav, VISIBLE_TABS } from "./ui/Shell";
 
 function ConfigError({ message }) {
@@ -18,7 +20,7 @@ function ConfigError({ message }) {
       <div style={{ maxWidth: 560, display: "flex", gap: 14, background: "rgba(255,209,0,.07)", border: "1px solid rgba(255,209,0,.35)", borderRadius: 14, padding: 22, color: "rgb(255,226,120)" }}>
         <YellowFlag size={28} style={{ color: C.gold }} />
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          <b style={{ fontFamily: FONT.display, letterSpacing: "0.05em" }}>LOCAL DATABASE NOT CONFIGURED</b>
+          <b style={{ fontFamily: FONT.display, letterSpacing: "0.05em" }}>DATABASE NOT AVAILABLE</b>
           <span style={{ fontSize: 14, lineHeight: 1.5 }}>{message}</span>
         </div>
       </div>
@@ -63,7 +65,8 @@ function League() {
     try { localStorage.removeItem(ORGANISER_KEY); } catch { /* private mode */ }
     setOrganiser(false);
   };
-  const [me, setMe] = usePersistedState("f1app27.me", "");
+  const signIn = useSignIn();
+  const [signInOpen, setSignInOpen] = useState(() => !!linkError);
   const [spoiler, setSpoiler] = useState(() => {
     try { return localStorage.getItem("f1app27.spoiler") === "true"; } catch { return false; }
   });
@@ -77,19 +80,19 @@ function League() {
     return (
       <div style={{ minHeight: "100vh", background: C.bg }}>
         {error
-          ? <ConfigError message={`Couldn't load the league from the local database: ${error}. Is the local Supabase stack running? (npm run db:start)`} />
+          ? <ConfigError message={`Couldn't load the league: ${error}.${import.meta.env.DEV ? " Is the local Supabase stack running? (npm run db:start)" : " Try again in a minute."}`} />
           : loading && <Spinner />}
       </div>
     );
   }
 
-  const meId = data.players.some(p => p.id === me) ? me : null;
-  const ctx = { data, derived, reload, me: meId, setMe, spoiler, toggleSpoiler, organiser, exitOrganiser };
+  const ctx = { data, derived, reload, me: signIn.playerId, signIn, openSignIn: () => setSignInOpen(true), spoiler, toggleSpoiler, organiser, exitOrganiser };
 
   return (
     <LeagueProvider value={ctx}>
       <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: C.bg, color: C.textBody, fontFamily: FONT.body }}>
         <Header />
+        {signInOpen && <SignIn onClose={() => setSignInOpen(false)} />}
         {!spoiler && <Settlement progress={progress} />}
         <TabNav tab={tab} setTab={setTab} tabs={tabs} />
         <main className="shell-main" style={{ flex: 1, maxWidth: 1180, margin: "0 auto", width: "100%" }}>
