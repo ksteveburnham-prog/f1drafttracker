@@ -6,6 +6,14 @@
 | Database and sign-in | Its own Supabase project (not the 2026 one) |
 | Slack bot | An always-on container host, using the `Dockerfile` |
 
+Live since 2026-12-12 at https://f1drafttracker-2027.vercel.app (Vercel project `f1drafttracker-2027`, Supabase project `f1-draft-2027`, ref `wwtrgmjeqmcdcwinhxnc`).
+
+The hosted tables were made from the migrations combined, up to `20270106000000`, then compared with the local database: structure, rules and base data matched. Don't re-run those files there.
+
+Supabase pauses a free project after about a week with little activity, and emails a warning first. Resume it from the dashboard within 90 days. The always-on bot should keep it active.
+
+The 2026 project was paused on 2026-12-12 and can be resumed until about 2027-03-12. Its data is also saved in `backups/2026` on Steve's Mac (not in git).
+
 Anyone with the link can look. Only the three players can change anything, and only Steve can start a draft. The database enforces this (`20270106000000_sign_in.sql`).
 
 ## Publishing a change

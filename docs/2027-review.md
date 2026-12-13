@@ -2,6 +2,8 @@
 
 Branch `season-2027`, built from `docs/2027-build-brief.md` with the answers in `docs/2027-decisions.md`. Everything runs locally: a Vite dev server plus a local Supabase stack in Docker. Nothing was deployed, `main` is untouched, and the 2026 Supabase project was never written to.
 
+> **Update 2026-12-12:** 2027 is live, with email sign-in. See `docs/hosting.md`. This page describes the local prototype as reviewed. To make changes locally you now sign in too: run `npm run logins:local` once.
+
 ## How to run it
 
 You need Docker Desktop running, the Supabase CLI (`brew install supabase/tap/supabase`) and Node 20 or later.
